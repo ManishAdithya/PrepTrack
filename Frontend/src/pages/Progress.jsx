@@ -9,19 +9,29 @@ import {
 } from "recharts";
 import API from "../api";
 
+import {
+  TrendingUp,
+  BookOpenCheck,
+  Trophy,
+  Gauge,
+  LineChart,
+  UploadCloud,
+  CalendarDays,
+  FileCheck2,
+  ClipboardList,
+} from "lucide-react";
+
 export default function Progress() {
   const [results, setResults] = useState([]);
   const [progress, setProgress] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Form states
   const [subject, setSubject] = useState("");
   const [marks, setMarks] = useState("");
   const [totalMarks, setTotalMarks] = useState("");
   const [examDate, setExamDate] = useState("");
 
-  // ✅ Fetch progress + results
   const fetchData = async () => {
     try {
       const [resProgress, resResults] = await Promise.all([
@@ -42,7 +52,6 @@ export default function Progress() {
     fetchData();
   }, []);
 
-  // ✅ Upload new exam result
   const handleUpload = async (e) => {
     e.preventDefault();
     try {
@@ -70,7 +79,6 @@ export default function Progress() {
   if (loading) return <p className="text-slate-400">Loading progress...</p>;
   if (error) return <p className="text-red-400">{error}</p>;
 
-  // ✅ Derived data
   const avgScore =
     results.length > 0
       ? Math.round(
@@ -91,48 +99,55 @@ export default function Progress() {
       ? "text-yellow-400"
       : "text-rose-400";
 
-  // ✅ Performance insights logic
   let insight = "Upload a few results to see insights.";
   if (results.length >= 3) {
     const lastThree = results.slice(-3).map((r) => r.percentage);
     const diff = lastThree[lastThree.length - 1] - lastThree[0];
+
     if (diff > 5)
-      insight = "You're improving steadily — great job! Keep revising regularly.";
+      insight = "📈 You are improving. Keep up the good work!";
     else if (diff < -5)
-      insight =
-        "Scores dipped recently. Review weak topics and seek practice.";
-    else
-      insight =
-        "Performance is stable — stay consistent and aim for gradual improvement.";
+      insight = "📉 Your performance dipped recently. Revise weak areas.";
+    else insight = "➖ Your performance is stable. Maintain consistency.";
   }
 
   return (
     <div>
-      <h1 className="text-3xl font-extrabold mb-2">Exam Progress Dashboard</h1>
-      <p className="text-slate-300/80 mb-6">
-        Upload your exam results and monitor your confidence growth.
+      <h1 className="text-3xl font-extrabold mb-2 flex items-center gap-2">
+        <TrendingUp className="text-sky-400" /> Exam Progress Dashboard
+      </h1>
+      <p className="text-slate-300/80 mb-6 flex items-center gap-2">
+        <ClipboardList size={18} /> Track your improvements and upload exam results.
       </p>
 
-      {/* 🧮 Stats Summary */}
+      {/* ======== 🧮 Stats Summary ======== */}
       <div className="grid md:grid-cols-3 gap-4">
-        <div className="p-4 bg-[#121b26] border border-white/10 rounded-xl">
-          <div className="text-lg font-semibold">Subjects</div>
+        <div className="p-4 bg-[#121b26] border border-white/10 rounded-xl hover:border-sky-500/30 transition">
+          <div className="text-lg font-semibold flex items-center gap-2">
+            <BookOpenCheck className="text-blue-300" /> Subjects
+          </div>
           <div className="text-3xl font-bold mt-1">{results.length}</div>
           <p className="text-slate-400 text-sm mt-1">Tracked Exams</p>
         </div>
-        <div className="p-4 bg-[#121b26] border border-white/10 rounded-xl">
-          <div className="text-lg font-semibold">Average Score</div>
+
+        <div className="p-4 bg-[#121b26] border border-white/10 rounded-xl hover:border-emerald-500/30 transition">
+          <div className="text-lg font-semibold flex items-center gap-2">
+            <Trophy className="text-yellow-300" /> Average Score
+          </div>
           <div className="text-3xl font-bold mt-1">{avgScore}%</div>
-          <p className="text-emerald-400 text-sm mt-1">
+          <p className="text-sm mt-1 text-emerald-300">
             {avgScore >= 75
-              ? "Excellent consistency!"
+              ? "Excellent!"
               : avgScore >= 60
-              ? "Steady progress"
+              ? "Good progress"
               : "Needs improvement"}
           </p>
         </div>
-        <div className="p-4 bg-[#121b26] border border-white/10 rounded-xl">
-          <div className="text-lg font-semibold">Overall Readiness</div>
+
+        <div className="p-4 bg-[#121b26] border border-white/10 rounded-xl hover:border-purple-500/30 transition">
+          <div className="text-lg font-semibold flex items-center gap-2">
+            <Gauge className="text-purple-300" /> Overall Readiness
+          </div>
           <div className="text-3xl font-bold mt-1">
             {progress?.progressPercent || 0}%
           </div>
@@ -142,13 +157,14 @@ export default function Progress() {
         </div>
       </div>
 
-      {/* 📈 Trend + Confidence */}
+      {/* ================= 📈 Trend + Confidence ================= */}
       <div className="grid lg:grid-cols-[1.2fr,1fr] gap-6 mt-6">
-        {/* 📊 Trend Chart */}
+        {/* ======== 📊 Trend Chart ======== */}
         <div className="rounded-2xl p-6 border border-white/10 bg-[#121b26]">
-          <div className="text-lg font-semibold mb-4">
-            Exam Performance Trend
+          <div className="text-lg font-semibold mb-4 flex items-center gap-2">
+            <LineChart className="text-sky-300" /> Exam Performance Trend
           </div>
+
           {trendData.length === 0 ? (
             <p className="text-slate-400 text-sm text-center mt-4">
               No results yet. Upload one to get started!
@@ -173,41 +189,43 @@ export default function Progress() {
             </div>
           )}
 
-          {/* Insight text */}
           <p className="mt-4 text-slate-300/80 text-sm italic">{insight}</p>
         </div>
 
-        {/* 🌡️ Confidence Bar */}
+        {/* ======== 🌡️ Confidence Bar ======== */}
         <div className="rounded-2xl p-6 border border-white/10 bg-[#121b26]">
-          <div className="text-lg font-semibold mb-4">Confidence Overview</div>
+          <div className="text-lg font-semibold mb-4 flex items-center gap-2">
+            <Gauge className="text-red-300" /> Confidence Overview
+          </div>
+
           <div className="flex items-center justify-between mb-2">
             <span>Preparation Confidence</span>
-            <span
-              className={`text-sm px-2 py-1 rounded-lg ${confidenceColor}`}
-            >
+            <span className={`text-sm px-2 py-1 rounded-lg ${confidenceColor}`}>
               {progress?.confidence || "Medium"}
             </span>
           </div>
+
           <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
             <div
-              className={`h-full transition-all duration-700 ease-out ${
+              className={`h-full transition-all duration-700 ${
                 progress?.confidence === "High"
                   ? "bg-emerald-400"
                   : progress?.confidence === "Medium"
                   ? "bg-yellow-400"
                   : "bg-rose-400"
               }`}
-              style={{
-                width: `${progress?.progressPercent || 0}%`,
-              }}
+              style={{ width: `${progress?.progressPercent || 0}%` }}
             />
           </div>
         </div>
       </div>
 
-      {/* 🧾 Upload Result */}
+      {/* ============= 🧾 Upload Result Form ============= */}
       <div className="rounded-2xl p-6 border border-white/10 bg-[#121b26] mt-6">
-        <div className="text-lg font-semibold mb-4">Upload New Exam Result</div>
+        <div className="text-lg font-semibold mb-4 flex items-center gap-2">
+          <UploadCloud className="text-sky-400" /> Upload New Exam Result
+        </div>
+
         <form
           onSubmit={handleUpload}
           className="grid md:grid-cols-4 gap-4 items-center"
@@ -219,6 +237,7 @@ export default function Progress() {
             className="bg-[#0f1720] border border-white/10 rounded-lg px-3 py-2"
             required
           />
+
           <input
             type="number"
             value={marks}
@@ -227,6 +246,7 @@ export default function Progress() {
             className="bg-[#0f1720] border border-white/10 rounded-lg px-3 py-2"
             required
           />
+
           <input
             type="number"
             value={totalMarks}
@@ -235,17 +255,19 @@ export default function Progress() {
             className="bg-[#0f1720] border border-white/10 rounded-lg px-3 py-2"
             required
           />
+
           <input
             type="date"
             value={examDate}
             onChange={(e) => setExamDate(e.target.value)}
             className="bg-[#0f1720] border border-white/10 rounded-lg px-3 py-2"
           />
+
           <button
             type="submit"
             className="col-span-full md:col-span-1 bg-sky-600 hover:bg-sky-500 text-white rounded-lg px-4 py-2"
           >
-            Upload
+            Upload Result
           </button>
         </form>
       </div>
