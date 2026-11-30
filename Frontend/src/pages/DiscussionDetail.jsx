@@ -12,6 +12,7 @@ import Modal from "../components/ui/Modal.jsx";
 import { useToast } from "../components/ui/Toast.jsx";
 import { container, item } from "../components/ui/motion.js";
 import { timeAgo } from "../utils/ui.js";
+import AdminBadge from "../components/ui/AdminBadge.jsx";
 
 const QUICK_REPLIES = ["Thanks, this helps! 🙏", "Same doubt here 👀", "Can someone share notes?", "Let's form a study group!"];
 
@@ -24,7 +25,9 @@ export default function DiscussionDetail() {
   // what the confirm box is about to delete: { kind: "thread" } or { kind: "comment", id, text }
   const [confirm, setConfirm] = useState(null);
   const [deleting, setDeleting] = useState(false);
-  const isCR = user?.role === "admin";
+  // CRs and the owner (the main admin, who reads the forum from the owner website) can remove posts
+  const isCR = user?.role === "admin" || !!user?.isOwner;
+  const base = user?.isOwner ? "/owner/forum" : "/discussions";
   const isMine = (authorId) => !!authorId && String(authorId) === String(user?.id);
   const [commentText, setCommentText] = useState("");
   const [loading, setLoading] = useState(true);
@@ -73,7 +76,7 @@ export default function DiscussionDetail() {
       if (confirm.kind === "thread") {
         await API.delete(`/discussions/${id}`);
         toast({ type: "info", title: "Discussion deleted" });
-        navigate("/discussions", { replace: true });
+        navigate(base, { replace: true });
         return;
       }
       const { data } = await API.delete(`/discussions/${id}/comments/${confirm.id}`);
@@ -100,7 +103,7 @@ export default function DiscussionDetail() {
         icon={MessageCircle}
         title="Discussion not found"
         text="It may have been removed."
-        action={<Link to="/discussions" className="btn-ghost">Back to forum</Link>}
+        action={<Link to={base} className="btn-ghost">Back to forum</Link>}
       />
     );
 
@@ -110,7 +113,7 @@ export default function DiscussionDetail() {
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="mx-auto max-w-4xl space-y-5">
       <motion.div variants={item}>
-        <Link to="/discussions" className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-400 transition hover:text-white">
+        <Link to={base} className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-400 transition hover:text-white">
           <ArrowLeft size={16} /> Back to forum
         </Link>
       </motion.div>
@@ -121,8 +124,11 @@ export default function DiscussionDetail() {
         <div className="flex items-center gap-3">
           <Avatar name={post.author} size={44} />
           <div className="min-w-0 flex-1">
-            <div className="font-semibold text-white">{post.author}</div>
-            <div className="text-xs text-zinc-400">asked {timeAgo(post.createdAt)}</div>
+            <div className="flex items-center gap-2 font-semibold text-white">
+              {post.author}
+              {post.byOwner && <AdminBadge />}
+            </div>
+            <div className="text-xs text-zinc-400">{post.byOwner ? "posted" : "asked"} {timeAgo(post.createdAt)}</div>
           </div>
           {canDeleteThread && (
             <button
@@ -135,7 +141,7 @@ export default function DiscussionDetail() {
           )}
         </div>
         <h1 className="mt-4 text-2xl font-bold leading-snug text-white sm:text-3xl">{post.title}</h1>
-        {post.body && <p className="mt-3 text-zinc-300">{post.body}</p>}
+        {post.body && <p className="mt-3 whitespace-pre-line text-zinc-300">{post.body}</p>}
         <div className="mt-4 flex flex-wrap gap-2">
           {post.tags.filter(Boolean).map((t, i) => (
             <span key={i} className="chip">#{t}</span>
@@ -180,7 +186,8 @@ export default function DiscussionDetail() {
                     <Avatar name={c.author} size={34} />
                     <div className={`max-w-[80%] ${mine ? "items-end text-right" : ""} flex flex-col`}>
                       <div className="mb-1 text-xs text-zinc-400">
-                        <span className="font-semibold text-zinc-200">{mine ? "You" : c.author}</span> · {timeAgo(c.createdAt)}
+                        <span className="font-semibold text-zinc-200">{mine ? "You" : c.author}</span>
+                        {c.byOwner && <AdminBadge className="ml-1.5 align-middle" />} · {timeAgo(c.createdAt)}
                         {canDelete && (
                           <button
                             onClick={() => setConfirm({ kind: "comment", id: c._id, text: c.text })}

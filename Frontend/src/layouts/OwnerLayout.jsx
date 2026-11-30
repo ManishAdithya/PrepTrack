@@ -1,0 +1,48 @@
+import React from "react";
+import { NavLink, Outlet } from "react-router-dom";
+import { LayoutDashboard, MessagesSquare } from "lucide-react";
+import { Brand } from "../components/NavSidebar.jsx";
+import AccountMenu from "../components/AccountMenu.jsx";
+import AuroraBackground from "../components/AuroraBackground.jsx";
+
+// The owner's website: the dashboard and the class forum, under one header
+const TABS = [
+  { to: "/owner", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/owner/forum", label: "Forum", icon: MessagesSquare },
+];
+
+export default function OwnerLayout() {
+  return (
+    <div className="relative min-h-screen text-zinc-100">
+      <AuroraBackground />
+      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-ink-950/95">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 md:h-16 md:px-8">
+          <Brand compact />
+          <div className="hidden font-display text-sm font-bold uppercase tracking-wide text-white sm:block">Owner</div>
+          <nav className="ml-1 flex items-center gap-1 sm:ml-4" aria-label="Owner pages">
+            {TABS.map(({ to, label, icon: Icon, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold transition ${
+                    isActive ? "bg-white/10 text-white" : "text-zinc-400 hover:text-white"
+                  }`
+                }
+              >
+                <Icon size={15} /> {label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ml-auto">
+            <AccountMenu />
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-5 md:px-8 md:pt-8">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

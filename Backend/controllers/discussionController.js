@@ -1,16 +1,29 @@
 import mongoose from "mongoose";
 import Discussion from "../models/Discussion.js";
-import { scopeOf } from "../config/community.js";
+import { scopeOf, openClasses, inClasses } from "../config/community.js";
 
-// A discussion inside the user's own branch + batch, or null.
+// Which discussions a user can see: their own branch + batch. The owner is the main admin
+// over the class rather than a member of it, so they see the forum of every class the site is open to.
+const forumScope = (user) => (user.isOwner ? inClasses(openClasses()) : scopeOf(user));
+
+// A discussion the user can see, or null.
 // Other batches' discussions answer "not found" so their existence isn't revealed.
 const findInScope = (id, user) =>
-  mongoose.isValidObjectId(id) ? Discussion.findOne({ _id: id, ...scopeOf(user) }) : null;
+  mongoose.isValidObjectId(id) ? Discussion.findOne({ _id: id, ...forumScope(user) }) : null;
+
+// Where a new thread goes: the author's class, or for the owner, the class they picked
+// (the only open class when there is just one).
+function postClass(user, wanted) {
+  if (!user.isOwner) return scopeOf(user);
+  const classes = openClasses();
+  const pick = classes.find((c) => wanted && c.branch === wanted.branch && Number(c.batch) === Number(wanted.batch));
+  return pick || classes[0] || null;
+}
 
 // GET all discussions of the user's batch
 export const getDiscussions = async (req, res) => {
   try {
-    const discussions = await Discussion.find(scopeOf(req.user)).sort({ createdAt: -1 });
+    const discussions = await Discussion.find(forumScope(req.user)).sort({ createdAt: -1 });
     res.status(200).json(discussions);
   } catch (err) {
     console.error("Get Discussions Error:", err);
@@ -36,6 +49,8 @@ export const getDiscussionById = async (req, res) => {
 export const createDiscussion = async (req, res) => {
   try {
     const { title, tags, body } = req.body;
+    const where = postClass(req.user, req.body.class);
+    if (!where) return res.status(400).json({ message: "There is no class to post in yet." });
 
     const discussion = await Discussion.create({
       title,
@@ -43,7 +58,9 @@ export const createDiscussion = async (req, res) => {
       tags: tags || [],
       author: req.user.name,
       authorId: req.user.id,
-      ...scopeOf(req.user),
+      byOwner: !!req.user.isOwner,
+      branch: where.branch,
+      batch: where.batch,
     });
 
     res.status(201).json(discussion);
@@ -62,12 +79,13 @@ export const addComment = async (req, res) => {
     }
 
     const updated = await Discussion.findOneAndUpdate(
-      { _id: req.params.id, ...scopeOf(req.user) },
+      { _id: req.params.id, ...forumScope(req.user) },
       {
         $push: {
           comments: {
             author: req.user.name,
             authorId: req.user.id,
+            byOwner: !!req.user.isOwner,
             text,
           },
         },
@@ -87,8 +105,9 @@ export const addComment = async (req, res) => {
   }
 };
 
-// May this user delete something written by authorId? Its author, or a CR of the class.
-const canDelete = (authorId, user) => user.role === "admin" || (!!authorId && String(authorId) === String(user.id));
+// May this user delete something written by authorId? Its author, a CR of the class, or the owner.
+const canDelete = (authorId, user) =>
+  user.isOwner || user.role === "admin" || (!!authorId && String(authorId) === String(user.id));
 
 // DELETE a whole thread (with its replies): its author or a CR
 export const deleteDiscussion = async (req, res) => {

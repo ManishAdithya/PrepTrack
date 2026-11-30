@@ -14,17 +14,24 @@ import Skeleton from "../components/ui/Skeleton.jsx";
 import { container } from "../components/ui/motion.js";
 import { celebrate } from "../utils/confetti.js";
 import { timeAgo } from "../utils/ui.js";
+import { useAuth } from "../context/AuthContext.jsx";
+import AdminBadge from "../components/ui/AdminBadge.jsx";
 
 const SUGGESTED_TAGS = ["mid-terms", "pyqs", "doubt", "study-group", "tips", "lab-exam"];
 
 export default function Discussions() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  // the owner reads and posts in the class forum from the owner website
+  const isOwner = !!user?.isOwner;
+  const base = isOwner ? "/owner/forum" : "/discussions";
   const toast = useToast();
   const [params, setParams] = useSearchParams();
 
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [newTitle, setNewTitle] = useState("");
+  const [newBody, setNewBody] = useState("");
   const [tags, setTags] = useState([]);
   const [tagDraft, setTagDraft] = useState("");
   const [composerOpen, setComposerOpen] = useState(params.get("new") === "1");
@@ -67,15 +74,17 @@ export default function Discussions() {
     try {
       const { data } = await API.post("/discussions", {
         title: newTitle,
+        body: newBody.trim(),
         tags: tagDraft.trim() ? [...tags, tagDraft.trim()] : tags,
       });
       setPosts([data, ...posts]);
       setNewTitle("");
+      setNewBody("");
       setTags([]);
       setTagDraft("");
       closeComposer();
       celebrate({ particleCount: 60 });
-      toast({ title: "Discussion posted", description: "Your batchmates can reply now." });
+      toast({ title: isOwner ? "Message posted" : "Discussion posted", description: isOwner ? "Everyone in the class can see it and reply." : "Your batchmates can reply now." });
     } catch (err) {
       console.error("Error creating discussion:", err);
       toast({ type: "error", title: "Couldn't post discussion" });
@@ -106,11 +115,11 @@ export default function Discussions() {
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
       <PageHeader
-        title="Forum"
-        subtitle="Ask doubts, share tips, find study partners."
+        title={isOwner ? "Class forum" : "Forum"}
+        subtitle={isOwner ? "Every thread and reply in the class. Your posts show an Admin badge, and everyone can reply." : "Ask doubts, share tips, find study partners."}
         actions={
           <button onClick={() => setComposerOpen(true)} className="btn-primary w-full sm:w-auto">
-            <MessageSquarePlus size={16} /> Ask a question
+            <MessageSquarePlus size={16} /> {isOwner ? "Post a message" : "Ask a question"}
           </button>
         }
       />
@@ -177,8 +186,8 @@ export default function Discussions() {
                       transition={{ type: "spring", stiffness: 300, damping: 28 }}
                     >
                       <Card
-                        onClick={() => navigate(`/discussions/${p._id}`)}
-                        className="cursor-pointer p-5 transition-colors hover:border-white/15"
+                        onClick={() => navigate(`${base}/${p._id}`)}
+                        className={`cursor-pointer p-5 transition-colors hover:border-white/15 ${p.byOwner ? "!border-accent/30" : ""}`}
                         glow="rgba(244,114,182,0.12)"
                         variants={null}
                       >
@@ -187,6 +196,7 @@ export default function Discussions() {
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
                               <span className="font-semibold text-zinc-200">{p.author}</span>
+                              {p.byOwner && <AdminBadge />}
                               <span>· {timeAgo(p.createdAt)}</span>
                               {hot && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 font-bold text-accent">
@@ -261,7 +271,7 @@ export default function Discussions() {
               {trending.map((p, i) => (
                 <button
                   key={p._id}
-                  onClick={() => navigate(`/discussions/${p._id}`)}
+                  onClick={() => navigate(`${base}/${p._id}`)}
                   className="flex w-full items-start gap-3 rounded-xl p-2 text-left transition hover:bg-white/5"
                 >
                   <span className="font-display text-xl font-bold text-gradient">{i + 1}</span>
@@ -277,20 +287,37 @@ export default function Discussions() {
         </div>
       </div>
 
-      <Modal open={composerOpen} onClose={closeComposer} title="Start a discussion" subtitle="Be specific — good questions get faster answers.">
+      <Modal
+        open={composerOpen}
+        onClose={closeComposer}
+        title={isOwner ? "Post to the class" : "Start a discussion"}
+        subtitle={isOwner ? "Everyone in the class sees it with an Admin badge and can reply." : "Be specific — good questions get faster answers."}
+      >
         <form onSubmit={handleCreateDiscussion} className="space-y-5">
           <div>
-            <label className="label">Question or topic</label>
+            <label className="label">{isOwner ? "Title" : "Question or topic"}</label>
             <textarea
               autoFocus
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="e.g., How do I approach deadlock questions in OS?"
+              placeholder={isOwner ? "e.g., New: past papers for every S4 subject" : "e.g., How do I approach deadlock questions in OS?"}
               className="input min-h-24 resize-none"
               maxLength={200}
             />
             <div className="mt-1 text-right text-[11px] text-zinc-500">{newTitle.length}/200</div>
           </div>
+          {isOwner && (
+            <div>
+              <label className="label">Message (optional)</label>
+              <textarea
+                value={newBody}
+                onChange={(e) => setNewBody(e.target.value)}
+                placeholder="Add the details for the class"
+                className="input min-h-28 resize-y"
+                maxLength={2000}
+              />
+            </div>
+          )}
           <div>
             <label className="label">Tags</label>
             <div className="input flex min-h-11 flex-wrap items-center gap-2 !py-2">

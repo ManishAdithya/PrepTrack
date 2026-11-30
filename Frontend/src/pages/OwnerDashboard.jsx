@@ -2,11 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AlertTriangle, AlertOctagon, Info, RefreshCw, ArrowLeft, ShieldCheck } from "lucide-react";
+import { AlertTriangle, AlertOctagon, Info, RefreshCw, ShieldCheck } from "lucide-react";
 import API from "../api";
-import { Brand } from "../components/NavSidebar.jsx";
-import AccountMenu from "../components/AccountMenu.jsx";
-import AuroraBackground from "../components/AuroraBackground.jsx";
 import FeedbackInbox from "../components/FeedbackInbox.jsx";
 import Segmented from "../components/ui/Segmented.jsx";
 import Skeleton from "../components/ui/Skeleton.jsx";
@@ -506,25 +503,7 @@ export default function OwnerDashboard() {
   const className = d?.classes?.length ? d.classes.join(", ") : "your class";
 
   return (
-    <div className="relative min-h-screen text-zinc-100">
-      <AuroraBackground />
-      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-ink-950/95">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 md:h-16 md:px-8">
-          <Brand compact />
-          <div className="min-w-0 leading-tight">
-            <div className="font-display text-sm font-bold uppercase tracking-wide text-white">Owner dashboard</div>
-            <div className="truncate text-[11px] text-zinc-500">{d ? `Updated ${new Date(d.generatedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : "PrepTrack"}</div>
-          </div>
-          <div className="ml-auto flex items-center gap-1.5">
-            <button onClick={load} className="btn-ghost !min-h-[36px] !px-3 !py-1.5 text-xs" aria-label="Refresh">
-              <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> <span className="hidden sm:inline">Refresh</span>
-            </button>
-            <AccountMenu />
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-5 md:px-8 md:pt-8">
+    <>
         {error ? (
           <div className="rounded-2xl border border-white/10 bg-ink-800 p-6 text-sm text-zinc-300">
             {error}{" "}
@@ -541,10 +520,15 @@ export default function OwnerDashboard() {
         ) : (
           <motion.div variants={container} initial="hidden" animate="show" className="space-y-5">
             <motion.div variants={item}>
-              <Link to="/" className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-white">
-                <ArrowLeft size={13} /> Back to the app
-              </Link>
-              <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">{className} at a glance</h1>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <h1 className="text-2xl font-bold text-white sm:text-3xl">{className} at a glance</h1>
+                <div className="ml-auto flex items-center gap-2 text-[11px] text-zinc-500">
+                  Updated {new Date(d.generatedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
+                  <button onClick={load} className="btn-ghost !min-h-[34px] !px-3 !py-1.5 text-xs" aria-label="Refresh">
+                    <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
+                  </button>
+                </div>
+              </div>
               <p className="mt-1 flex items-start gap-1.5 text-sm text-zinc-400">
                 <ShieldCheck size={15} className="mt-0.5 shrink-0 text-accent" />
                 You're the owner and main admin over the class, so your account isn't counted in any of these numbers.
@@ -884,7 +868,6 @@ export default function OwnerDashboard() {
             </div>
           </motion.div>
         )}
-      </main>
-    </div>
+    </>
   );
 }

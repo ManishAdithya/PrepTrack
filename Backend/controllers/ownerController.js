@@ -8,7 +8,7 @@ import SecurityLog from "../models/SecurityLog.js";
 import Leaderboard from "../models/Leaderboard.js";
 import Feedback from "../models/Feedback.js";
 import Subject from "../models/Subject.js";
-import { getRules, branchFromRoll, batchFromRoll } from "../config/community.js";
+import { openClasses, inClasses } from "../config/community.js";
 
 // Owner dashboard: totals and trends for the class, plus the class roster
 // (each student's uploads, forum activity, XP and last sign-in in the past 30 days).
@@ -52,18 +52,6 @@ function weeklySeries(dates, weeks) {
 
 const createdFromId = { $toDate: "$_id" };
 
-// The classes PrepTrack is open to, read from the allowed roll formats (AM.EN.U4EEE24### -> EEE 2024).
-// Accounts or content outside them (old demo data, the owner's own account) are left out of every number.
-function openClasses() {
-  const seen = new Map();
-  for (const f of getRules().rollFormats) {
-    const roll = f.replace(/#/g, "0");
-    const c = { branch: branchFromRoll(roll), batch: batchFromRoll(roll) };
-    if (c.branch && c.batch) seen.set(`${c.branch}-${c.batch}`, c);
-  }
-  return [...seen.values()];
-}
-const inClasses = (classes) => (classes.length ? { $or: classes.map((c) => ({ branch: c.branch, batch: c.batch })) } : {});
 
 // What was actually uploaded: a shared link, or a file of a given kind (read from the file name)
 const KIND_EXT = { pdf: ["pdf"], ppt: ["ppt", "pptx"], doc: ["doc", "docx"], photo: ["jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "bmp"] };
