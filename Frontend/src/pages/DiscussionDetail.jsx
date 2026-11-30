@@ -12,7 +12,7 @@ import Modal from "../components/ui/Modal.jsx";
 import { useToast } from "../components/ui/Toast.jsx";
 import { container, item } from "../components/ui/motion.js";
 import { timeAgo } from "../utils/ui.js";
-import AdminBadge from "../components/ui/AdminBadge.jsx";
+import AdminBadge, { AdminAvatar } from "../components/ui/AdminBadge.jsx";
 
 const QUICK_REPLIES = ["Thanks, this helps! 🙏", "Same doubt here 👀", "Can someone share notes?", "Let's form a study group!"];
 
@@ -119,14 +119,13 @@ export default function DiscussionDetail() {
       </motion.div>
 
       {/* Question */}
-      <Card className="p-6" glow="rgba(244,114,182,0.12)">
+      <Card className={`p-6 ${post.byOwner ? "admin-glow" : ""}`} glow="rgba(244,114,182,0.12)">
         <div className="absolute inset-0 -z-10 bg-accent/15 " />
         <div className="flex items-center gap-3">
-          <Avatar name={post.author} size={44} />
+          {post.byOwner ? <AdminAvatar size={44} /> : <Avatar name={post.author} size={44} />}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 font-semibold text-white">
-              {post.author}
-              {post.byOwner && <AdminBadge />}
+              {post.byOwner ? <AdminBadge className="!text-xs" /> : post.author}
             </div>
             <div className="text-xs text-zinc-400">{post.byOwner ? "posted" : "asked"} {timeAgo(post.createdAt)}</div>
           </div>
@@ -183,11 +182,18 @@ export default function DiscussionDetail() {
                     transition={{ type: "spring", stiffness: 300, damping: 26 }}
                     className={`flex items-end gap-3 ${mine ? "flex-row-reverse" : ""}`}
                   >
-                    <Avatar name={c.author} size={34} />
+                    {c.byOwner ? <AdminAvatar size={34} /> : <Avatar name={c.author} size={34} />}
                     <div className={`max-w-[80%] ${mine ? "items-end text-right" : ""} flex flex-col`}>
                       <div className="mb-1 text-xs text-zinc-400">
-                        <span className="font-semibold text-zinc-200">{mine ? "You" : c.author}</span>
-                        {c.byOwner && <AdminBadge className="ml-1.5 align-middle" />} · {timeAgo(c.createdAt)}
+                        {c.byOwner ? (
+                          <>
+                            {mine && <span className="mr-1.5 font-semibold text-zinc-200">You</span>}
+                            <AdminBadge className="align-middle" />
+                          </>
+                        ) : (
+                          <span className="font-semibold text-zinc-200">{mine ? "You" : c.author}</span>
+                        )}{" "}
+                        · {timeAgo(c.createdAt)}
                         {canDelete && (
                           <button
                             onClick={() => setConfirm({ kind: "comment", id: c._id, text: c.text })}
@@ -199,7 +205,7 @@ export default function DiscussionDetail() {
                         )}
                       </div>
                       <div
-                        className={`rounded-2xl px-4 py-2.5 text-left text-sm leading-relaxed ${
+                        className={`rounded-2xl px-4 py-2.5 text-left text-sm leading-relaxed ${c.byOwner ? "admin-glow border" : ""} ${
  mine
  ? "rounded-br-md  bg-ink-600  text-white shadow-glow"
                             : "rounded-bl-md border border-white/10 bg-white/[0.06] text-zinc-200"

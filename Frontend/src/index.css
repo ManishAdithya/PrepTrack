@@ -123,6 +123,17 @@ html, body, #root { height: 100%; }
   .pb-safe { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
 }
 
+/* Posts and replies by the site owner ("Admin") in the forum: a soft yellow glow */
+.admin-glow {
+  border-color: rgba(255, 214, 10, 0.55) !important;
+  box-shadow: 0 0 0 1px rgba(255, 214, 10, 0.25), 0 0 22px -2px rgba(255, 214, 10, 0.35), 0 0 60px -12px rgba(255, 214, 10, 0.3);
+  animation: admin-glow 3.2s ease-in-out infinite;
+}
+@keyframes admin-glow {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(255, 214, 10, 0.25), 0 0 18px -4px rgba(255, 214, 10, 0.3), 0 0 50px -14px rgba(255, 214, 10, 0.25); }
+  50% { box-shadow: 0 0 0 1px rgba(255, 214, 10, 0.4), 0 0 28px 0 rgba(255, 214, 10, 0.42), 0 0 70px -10px rgba(255, 214, 10, 0.35); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

@@ -11,6 +11,17 @@ const forumScope = (user) => (user.isOwner ? inClasses(openClasses()) : scopeOf(
 const findInScope = (id, user) =>
   mongoose.isValidObjectId(id) ? Discussion.findOne({ _id: id, ...forumScope(user) }) : null;
 
+// The owner posts as "Admin": their real name is never stored on new posts, and
+// older posts that still carry it are relabelled before they leave the server.
+const ADMIN_NAME = "Admin";
+const authorName = (user) => (user.isOwner ? ADMIN_NAME : user.name);
+const shown = (doc) => {
+  const d = typeof doc.toObject === "function" ? doc.toObject() : doc;
+  if (d.byOwner) d.author = ADMIN_NAME;
+  d.comments = (d.comments || []).map((c) => (c.byOwner ? { ...c, author: ADMIN_NAME } : c));
+  return d;
+};
+
 // Where a new thread goes: the author's class, or for the owner, the class they picked
 // (the only open class when there is just one).
 function postClass(user, wanted) {
@@ -24,7 +35,7 @@ function postClass(user, wanted) {
 export const getDiscussions = async (req, res) => {
   try {
     const discussions = await Discussion.find(forumScope(req.user)).sort({ createdAt: -1 });
-    res.status(200).json(discussions);
+    res.status(200).json(discussions.map(shown));
   } catch (err) {
     console.error("Get Discussions Error:", err);
     res.status(500).json({ message: "Error fetching discussions" });
@@ -38,7 +49,7 @@ export const getDiscussionById = async (req, res) => {
     if (!discussion) {
       return res.status(404).json({ message: "Discussion not found" });
     }
-    res.status(200).json(discussion);
+    res.status(200).json(shown(discussion));
   } catch (err) {
     console.error("Get Discussion Error:", err);
     res.status(500).json({ message: "Error fetching discussion" });
@@ -56,14 +67,14 @@ export const createDiscussion = async (req, res) => {
       title,
       body: body || "",
       tags: tags || [],
-      author: req.user.name,
+      author: authorName(req.user),
       authorId: req.user.id,
       byOwner: !!req.user.isOwner,
       branch: where.branch,
       batch: where.batch,
     });
 
-    res.status(201).json(discussion);
+    res.status(201).json(shown(discussion));
   } catch (err) {
     console.error("Create Discussion Error:", err);
     res.status(500).json({ message: "Error creating discussion" });
@@ -83,7 +94,7 @@ export const addComment = async (req, res) => {
       {
         $push: {
           comments: {
-            author: req.user.name,
+            author: authorName(req.user),
             authorId: req.user.id,
             byOwner: !!req.user.isOwner,
             text,
@@ -98,7 +109,7 @@ export const addComment = async (req, res) => {
       return res.status(404).json({ message: "Discussion not found" });
     }
 
-    res.status(200).json(updated);
+    res.status(200).json(shown(updated));
   } catch (err) {
     console.error("Add Comment Error:", err);
     res.status(500).json({ message: "Error adding comment" });
@@ -139,7 +150,7 @@ export const deleteComment = async (req, res) => {
     comment.text = "";
     discussion.commentsCount = Math.max(0, (discussion.commentsCount || 0) - 1);
     await discussion.save();
-    res.json(discussion);
+    res.json(shown(discussion));
   } catch (err) {
     console.error("Delete Comment Error:", err);
     res.status(500).json({ message: "Error deleting comment" });

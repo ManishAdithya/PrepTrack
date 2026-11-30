@@ -113,7 +113,7 @@ export const getOverview = async (req, res) => {
       SecurityLog.find({ eventType: "Login Failure", createdAt: { $gte: since(30) } }, { userId: 1, createdAt: 1, details: 1 }).lean(),
       Material.find(scope, { title: 1, branch: 1, batch: 1, semester: 1, subjectId: 1, subject: 1, type: 1, isLink: 1, fileUrl: 1, status: 1, approvedBy: 1, uploaderId: 1, upvotes: 1, reports: 1, createdAt: 1 }).lean(),
       Subject.find(scope).sort({ semester: 1, name: 1 }).lean(),
-      Discussion.find(scope, { title: 1, author: 1, authorId: 1, tags: 1, comments: 1, createdAt: 1 }).lean(),
+      Discussion.find(scope, { title: 1, author: 1, authorId: 1, byOwner: 1, tags: 1, comments: 1, createdAt: 1 }).lean(),
       Exam.find(scope).sort({ date: 1 }).select("subject type date branch batch maxMarks venue").lean(),
       Notification.find(scope, { message: 1, priority: 1, createdAt: 1, readBy: 1, createdBy: 1 }).sort({ createdAt: -1 }).lean(),
       SecurityLog.countDocuments({ eventType: "Login Failure", createdAt: { $gte: since(7) } }),
@@ -229,7 +229,7 @@ export const getOverview = async (req, res) => {
       .slice(0, 8)
       .map(([tag, n]) => ({ tag, n }));
     const topThreads = discussions
-      .map((dsc) => ({ _id: dsc._id, title: dsc.title, author: dsc.author, replies: (dsc.comments || []).filter((c) => !c.removed).length, createdAt: dsc.createdAt }))
+      .map((dsc) => ({ _id: dsc._id, title: dsc.title, author: dsc.byOwner ? "Admin" : dsc.author, replies: (dsc.comments || []).filter((c) => !c.removed).length, createdAt: dsc.createdAt }))
       .sort((a, b) => b.replies - a.replies || new Date(b.createdAt) - new Date(a.createdAt))
       .slice(0, 5);
     const forumPeople = new Set([...posters, ...commenters].filter((id) => byId.has(id))).size;

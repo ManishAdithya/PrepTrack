@@ -15,7 +15,7 @@ import { container } from "../components/ui/motion.js";
 import { celebrate } from "../utils/confetti.js";
 import { timeAgo } from "../utils/ui.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import AdminBadge from "../components/ui/AdminBadge.jsx";
+import AdminBadge, { AdminAvatar } from "../components/ui/AdminBadge.jsx";
 
 const SUGGESTED_TAGS = ["mid-terms", "pyqs", "doubt", "study-group", "tips", "lab-exam"];
 
@@ -187,16 +187,15 @@ export default function Discussions() {
                     >
                       <Card
                         onClick={() => navigate(`${base}/${p._id}`)}
-                        className={`cursor-pointer p-5 transition-colors hover:border-white/15 ${p.byOwner ? "!border-accent/30" : ""}`}
+                        className={`cursor-pointer p-5 transition-colors hover:border-white/15 ${p.byOwner ? "admin-glow" : ""}`}
                         glow="rgba(244,114,182,0.12)"
                         variants={null}
                       >
                         <div className="flex items-start gap-4">
-                          <Avatar name={p.author} size={42} />
+                          {p.byOwner ? <AdminAvatar size={42} /> : <Avatar name={p.author} size={42} />}
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-                              <span className="font-semibold text-zinc-200">{p.author}</span>
-                              {p.byOwner && <AdminBadge />}
+                              {p.byOwner ? <AdminBadge /> : <span className="font-semibold text-zinc-200">{p.author}</span>}
                               <span>· {timeAgo(p.createdAt)}</span>
                               {hot && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 font-bold text-accent">

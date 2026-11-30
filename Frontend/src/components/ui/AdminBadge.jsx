@@ -12,3 +12,16 @@ export default function AdminBadge({ className = "" }) {
     </span>
   );
 }
+
+// The owner's picture in the forum: a shield instead of their initials, so their name never shows
+export function AdminAvatar({ size = 40 }) {
+  return (
+    <div
+      className="flex shrink-0 items-center justify-center rounded-full bg-accent text-black shadow-[0_0_16px_rgba(255,214,10,0.45)]"
+      style={{ width: size, height: size }}
+      aria-label="Admin"
+    >
+      <ShieldCheck size={Math.round(size * 0.5)} aria-hidden="true" />
+    </div>
+  );
+}
