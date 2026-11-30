@@ -33,7 +33,8 @@ export default function AdminAnnouncements() {
     const fetchAnnouncements = async () => {
       try {
         const { data } = await API.get("/notification");
-        setAnnouncements(data);
+        // the owner's announcements show on dashboards, not in the CRs' published list
+        setAnnouncements(data.filter((n) => !n.fromOwner));
       } catch (err) {
         console.error("Error fetching announcements:", err);
         setError("Failed to load announcements.");

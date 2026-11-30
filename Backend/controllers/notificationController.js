@@ -24,12 +24,15 @@ export const createNotification = async (req, res) => {
   }
 };
 
-// Students and CRs get their own batch's announcements
+// What a user receives: their own batch's announcements, plus the owner's (which go to every class)
+const inbox = (user) => ({ $or: [scopeOf(user), { fromOwner: true }] });
+
+// Students and CRs get their own batch's announcements and the owner's
 export const getNotifications = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    const notifications = await Notification.find(scopeOf(req.user)).sort({ createdAt: -1 });
+    const notifications = await Notification.find(inbox(req.user)).sort({ createdAt: -1 });
 
     //"read" property for frontend use
     const formatted = notifications.map((n) => ({
@@ -40,6 +43,9 @@ export const getNotifications = async (req, res) => {
       createdBy: n.createdBy,
       createdAt: n.createdAt,
       read: n.readBy.some((id) => String(id) === String(userId)),
+      fromOwner: !!n.fromOwner,
+      title: n.title || "",
+      dismissed: (n.dismissedBy || []).some((id) => String(id) === String(userId)),
     }));
 
     res.status(200).json(formatted);
@@ -58,7 +64,7 @@ export const markAsRead = async (req, res) => {
     }
 
     const note = await Notification.findOneAndUpdate(
-      { _id: id, ...scopeOf(req.user) },
+      { _id: id, ...inbox(req.user) },
       { $addToSet: { readBy: userId } },
       { new: true }
     );
@@ -69,5 +75,23 @@ export const markAsRead = async (req, res) => {
   } catch (err) {
     console.error("Mark Read Error:", err);
     res.status(500).json({ message: "Error marking as read" });
+  }
+};
+
+// "Got it" on an owner announcement: it leaves this student's dashboard (it stays in the bell list)
+export const dismissNotification = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) return res.status(404).json({ message: "Announcement not found" });
+    const note = await Notification.findOneAndUpdate(
+      { _id: id, fromOwner: true },
+      { $addToSet: { dismissedBy: req.user.id, readBy: req.user.id } },
+      { new: true }
+    );
+    if (!note) return res.status(404).json({ message: "Announcement not found" });
+    res.json({ message: "Dismissed" });
+  } catch (err) {
+    console.error("Dismiss Notification Error:", err);
+    res.status(500).json({ message: "Error dismissing announcement" });
   }
 };

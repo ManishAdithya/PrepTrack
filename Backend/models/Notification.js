@@ -9,7 +9,12 @@ const notificationSchema = new mongoose.Schema({
   priority: { type: Boolean, default: false },
   createdBy: { type: String },
   createdAt: { type: Date, default: Date.now },
-  readBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }], 
+  readBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+  // Announcements from the site owner (the main admin). They have no branch/batch: every class
+  // the site is open to gets them, pinned at the top of the dashboard until each student taps "Got it".
+  fromOwner: { type: Boolean, default: false },
+  title: { type: String },
+  dismissedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
 });
 
 export default mongoose.model("Notification", notificationSchema);

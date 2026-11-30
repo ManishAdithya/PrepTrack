@@ -3,6 +3,7 @@ import {
   createNotification,
   getNotifications,
   markAsRead,
+  dismissNotification,
 } from "../controllers/notificationController.js";
 import { authMiddleware } from "../middleware/authMiddleware.js";
 import { adminOnly } from "../middleware/roleMiddleware.js";
@@ -17,5 +18,8 @@ router.get("/", authMiddleware, getNotifications);
 
 // Mark as read
 router.post("/:id/read", authMiddleware, markAsRead);
+
+// "Got it" on an owner announcement pinned to the dashboard
+router.post("/:id/dismiss", authMiddleware, dismissNotification);
 
 export default router;

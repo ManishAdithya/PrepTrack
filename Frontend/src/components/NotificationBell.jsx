@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Sparkles, CheckCheck } from "lucide-react";
+import { Bell, Sparkles, CheckCheck, ShieldCheck } from "lucide-react";
 import API from "../api";
 
 const timeAgo = (d) => {
@@ -86,11 +86,15 @@ export default function NotificationBell() {
                   />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-start gap-1.5 text-sm text-zinc-200">
+                      {n.fromOwner && <ShieldCheck size={14} className="mt-0.5 shrink-0 text-accent" />}
                       {n.priority && <Sparkles size={14} className="mt-0.5 shrink-0 text-rose-300" />}
-                      {n.message}
+                      <span className="min-w-0">
+                        {n.fromOwner && n.title && <span className="block font-semibold text-white">{n.title}</span>}
+                        {n.message}
+                      </span>
                     </span>
                     <span className="mt-1 block text-xs text-zinc-500">
-                      {timeAgo(n.createdAt)} · {n.audience}
+                      {timeAgo(n.createdAt)} · {n.fromOwner ? "PrepTrack admin" : n.audience}
                     </span>
                   </span>
                 </button>

@@ -362,6 +362,11 @@ const routes = [
     db.notifications.unshift(note);
     return note;
   }],
+  ["post", /^\/notification\/([^/]+)\/dismiss$/, ([id]) => {
+    const n = db.notifications.find((x) => x.id === id);
+    if (n) n.dismissed = n.read = true;
+    return { message: "Dismissed" };
+  }],
   ["post", /^\/notification\/([^/]+)\/read$/, ([id]) => {
     const n = db.notifications.find((x) => x.id === id);
     if (n) n.read = true;

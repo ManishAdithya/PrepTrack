@@ -12,6 +12,7 @@ import Welcome from "./pages/Welcome.jsx";
 import Feedback from "./pages/Feedback.jsx";
 import OwnerDashboard from "./pages/OwnerDashboard.jsx";
 import OwnerLayout from "./layouts/OwnerLayout.jsx";
+import OwnerAnnouncements from "./pages/OwnerAnnouncements.jsx";
 
 // Student pages
 import StudentLayout from "./layouts/StudentLayout.jsx";
@@ -81,6 +82,7 @@ export default function App() {
                 <Route path="/owner" element={<OwnerDashboard />} />
                 <Route path="/owner/forum" element={<Discussions />} />
                 <Route path="/owner/forum/:id" element={<DiscussionDetail />} />
+                <Route path="/owner/announcements" element={<OwnerAnnouncements />} />
               </Route>
             </Route>
 

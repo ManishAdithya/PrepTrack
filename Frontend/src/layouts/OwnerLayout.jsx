@@ -1,14 +1,15 @@
 import React from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { LayoutDashboard, MessagesSquare } from "lucide-react";
+import { LayoutDashboard, MessagesSquare, Megaphone } from "lucide-react";
 import { Brand } from "../components/NavSidebar.jsx";
 import AccountMenu from "../components/AccountMenu.jsx";
 import AuroraBackground from "../components/AuroraBackground.jsx";
 
-// The owner's website: the dashboard and the class forum, under one header
+// The owner's website: the dashboard, the class forum and announcements, under one header
 const TABS = [
   { to: "/owner", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/owner/forum", label: "Forum", icon: MessagesSquare },
+  { to: "/owner/announcements", label: "Announcements", icon: Megaphone },
 ];
 
 export default function OwnerLayout() {
@@ -25,13 +26,14 @@ export default function OwnerLayout() {
                 key={to}
                 to={to}
                 end={end}
+                aria-label={label}
                 className={({ isActive }) =>
                   `inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold transition ${
                     isActive ? "bg-white/10 text-white" : "text-zinc-400 hover:text-white"
                   }`
                 }
               >
-                <Icon size={15} /> {label}
+                <Icon size={15} /> <span className={to === "/owner" ? "" : "hidden sm:inline"}>{label}</span>
               </NavLink>
             ))}
           </nav>

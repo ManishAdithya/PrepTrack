@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { ChevronRight, Upload, Megaphone, ArrowUpRight } from "lucide-react";
 import API from "../api";
 import { useUser } from "../context/UserContext.jsx";
@@ -9,6 +9,7 @@ import { useGame } from "../context/GameContext.jsx";
 import Card from "../components/ui/Card.jsx";
 import Avatar from "../components/ui/Avatar.jsx";
 import Skeleton from "../components/ui/Skeleton.jsx";
+import OwnerAnnouncementCard from "../components/OwnerAnnouncementCard.jsx";
 import ExamCountdown, { UpcomingExams, useCountdownChoice } from "../components/ExamCountdown.jsx";
 import { daysLeft } from "../utils/exams.js";
 import { container, item } from "../components/ui/motion.js";
@@ -70,8 +71,15 @@ export default function Dashboard() {
   // countdown: the exam the student picked, or the next one
   const { current, choose, live } = useCountdownChoice(exams);
   const thisWeek = live.filter((e) => daysLeft(e.date) <= 7).length;
-  const urgent = announcements.find((a) => a.priority && !a.read);
-  const otherNews = announcements.filter((a) => a !== urgent).slice(0, 2);
+  // the owner's announcements are pinned on top until the student taps "Got it"
+  const pinned = announcements.filter((a) => a.fromOwner && !a.dismissed);
+  const classNews = announcements.filter((a) => !a.fromOwner);
+  const urgent = classNews.find((a) => a.priority && !a.read);
+  const otherNews = classNews.filter((a) => a !== urgent).slice(0, 2);
+  const dismiss = (note) => {
+    setAnnouncements((list) => list.map((a) => (a.id === note.id ? { ...a, dismissed: true, read: true } : a)));
+    API.post(`/notification/${note.id}/dismiss`).catch(() => {});
+  };
 
   // the student plus the people right around them on the leaderboard
   const myIndex = game.rank ? game.rank - 1 : -1;
@@ -97,6 +105,17 @@ export default function Dashboard() {
           </p>
         </div>
       </motion.div>
+
+      {/* ===== Announcements from the site owner (pinned until "Got it") ===== */}
+      {pinned.length > 0 && (
+        <motion.div variants={item} initial="hidden" animate="show" className="space-y-2">
+          <AnimatePresence initial={false}>
+            {pinned.map((n) => (
+              <OwnerAnnouncementCard key={n.id} note={n} onDismiss={dismiss} />
+            ))}
+          </AnimatePresence>
+        </motion.div>
+      )}
 
       {/* ===== Urgent announcement (only when there is one) ===== */}
       {urgent && (
