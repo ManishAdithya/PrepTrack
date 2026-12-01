@@ -166,10 +166,10 @@ const LEVEL = {
 };
 
 // Every subject the CRs added, semester by semester, with what was uploaded under each
-function SubjectsBySemester({ semesters, noSemester }) {
+function SubjectsBySemester({ semesters, noSemester, current }) {
   const withSubjects = semesters.filter((s) => s.subjects.length || s.unsorted);
   const busiest = [...withSubjects].sort((a, b) => b.uploads - a.uploads)[0];
-  const [sem, setSem] = useState(busiest?.semester || 1);
+  const [sem, setSem] = useState(current || busiest?.semester || 1);
   const row = semesters.find((s) => s.semester === sem) || semesters[0];
   const lines = [...row.subjects, ...(row.unsorted ? [{ _id: "unsorted", name: "Unsorted", unsorted: true, ...row.unsorted }] : [])];
   // only show file columns that have something in this semester (links always)
@@ -183,10 +183,12 @@ function SubjectsBySemester({ semesters, noSemester }) {
         size="sm"
         value={sem}
         onChange={setSem}
-        options={semesters.map((s) => ({ value: s.semester, label: `S${s.semester}`, count: s.subjects.length || null }))}
+        options={semesters.map((s) => ({ value: s.semester, label: `S${s.semester}${s.semester === current ? " · now" : ""}`, count: s.subjects.length || null }))}
       />
       <p className="mt-3 text-xs text-zinc-500">
-        S{row.semester}: {row.subjects.length} subject{row.subjects.length === 1 ? "" : "s"} · {total} upload{total === 1 ? "" : "s"}
+        S{row.semester}
+        {row.semester === current && <span className="font-semibold text-accent"> (the semester the class is in now)</span>}: {row.subjects.length} subject
+        {row.subjects.length === 1 ? "" : "s"} · {total} upload{total === 1 ? "" : "s"}
         {row.subjects.length > 0 && ` · ${row.subjects.filter((s) => s.total === 0).length} with nothing yet`}
       </p>
 
@@ -266,7 +268,8 @@ const ROSTER_SORTS = [
   { value: "name", label: "Name", by: (a, b) => a.name.localeCompare(b.name) },
   { value: "xp", label: "XP", by: (a, b) => b.xp - a.xp || b.uploads - a.uploads },
   { value: "uploads", label: "Uploads", by: (a, b) => b.uploads - a.uploads || b.xp - a.xp },
-  { value: "seen", label: "Last sign-in", by: (a, b) => new Date(b.lastSeen || 0) - new Date(a.lastSeen || 0) },
+  { value: "active", label: "Days active", by: (a, b) => (b.daysActive || 0) - (a.daysActive || 0) || (b.actions || 0) - (a.actions || 0) },
+  { value: "seen", label: "Last seen", by: (a, b) => new Date(b.lastSeen || 0) - new Date(a.lastSeen || 0) },
 ];
 
 function StudentRoster({ roster }) {
@@ -315,7 +318,7 @@ function StudentRoster({ roster }) {
                 <th className="px-3 py-2 font-semibold">Student</th>
                 <th className="px-3 py-2 font-semibold">Roll number</th>
                 <th className="px-3 py-2 font-semibold">Joined</th>
-                <th className="px-3 py-2 font-semibold">Last sign-in</th>
+                <th className="px-3 py-2 font-semibold">Last seen</th>
                 <th className="px-3 py-2 text-right font-semibold">Uploads</th>
                 <th className="px-3 py-2 text-right font-semibold">Forum</th>
                 <th className="px-3 py-2 text-right font-semibold">XP</th>
@@ -338,7 +341,14 @@ function StudentRoster({ roster }) {
                   </td>
                   <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-zinc-300">{r.rollNumber}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-zinc-300">{shortDate(r.joined)}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-zinc-300">{r.lastSeen ? ago(r.lastSeen) :<span className="text-zinc-600">not in 30 days</span>}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-zinc-300">
+                    {r.lastSeen ? ago(r.lastSeen) : <span className="text-zinc-600">not in 30 days</span>}
+                    {r.daysActive > 0 && (
+                      <div className="text-[11px] text-zinc-500">
+                        {r.daysActive} day{r.daysActive === 1 ? "" : "s"} active · {r.actions || 0} action{r.actions === 1 ? "" : "s"}
+                      </div>
+                    )}
+                  </td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
                     <span className={r.uploads ? "text-white" : "text-zinc-600"}>{r.uploads}</span>
                     {r.uploads > 0 && <div className="text-[11px] text-zinc-500">{r.live} live</div>}
@@ -538,7 +548,7 @@ export default function OwnerDashboard() {
             {/* headline numbers */}
             <motion.div variants={item} className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
               <Tile label="Students" value={d.users.students} sub={`${d.users.crs} CR${d.users.crs === 1 ? "" : "s"}${d.users.demoAccounts ? ` · ${d.users.demoAccounts} demo` : ""}`} />
-              <Tile label="Active this week" value={d.users.active7} sub={`${pct(d.users.active7, d.users.students)}% · ${d.users.activeToday} today`} />
+              <Tile label="Active this week" value={d.users.active7} sub={`${pct(d.users.active7, d.users.students)}% · ${d.users.activeToday} today · ${d.users.doers7 ?? 0} did something`} />
               <Tile label="Uploads" value={d.content.total} sub={`${d.content.byStatus.approved} live · ${d.content.byStatus.pending} pending`} />
               <Tile label="Subjects" value={d.subjects} sub={`across ${d.subjectsBySemester.filter((s) => s.subjects.length).length} semesters`} />
               <Tile label="Upcoming exams" value={d.exams.upcoming} sub={`${d.exams.thisWeek} this week`} />
@@ -572,7 +582,7 @@ export default function OwnerDashboard() {
 
             {/* subjects per semester */}
             <Panel title="Subjects by semester" sub="Every subject the CRs added, and what was uploaded under it (all statuses; “live” = approved)">
-              <SubjectsBySemester semesters={d.subjectsBySemester} noSemester={d.noSemester} />
+              <SubjectsBySemester semesters={d.subjectsBySemester} noSemester={d.noSemester} current={d.currentSemester} />
             </Panel>
 
             {/* uploads */}
@@ -646,7 +656,7 @@ export default function OwnerDashboard() {
                 </div>
               </Panel>
 
-              <Panel title="Daily active students" sub="Accounts that signed in each day · last 30 days">
+              <Panel title="Daily active students" sub="Opened the app (or signed in), and did something beyond looking · last 30 days">
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={d.users.dailyActive} margin={{ left: -20, right: 8, top: 8 }}>
@@ -660,7 +670,8 @@ export default function OwnerDashboard() {
                       <XAxis dataKey="day" tickFormatter={shortDay} tick={AXIS} axisLine={false} tickLine={false} minTickGap={24} />
                       <YAxis allowDecimals={false} tick={AXIS} axisLine={false} tickLine={false} />
                       <Tooltip content={<Tip fmt={shortDay} />} cursor={{ stroke: "rgba(255,255,255,0.25)" }} />
-                      <Area type="monotone" dataKey="n" name="Active students" stroke={ACCENT} strokeWidth={2} fill="url(#dauFill)" dot={false} activeDot={{ r: 5, stroke: "#16161a", strokeWidth: 2 }} />
+                      <Area type="monotone" dataKey="n" name="Opened the app" stroke={ACCENT} strokeWidth={2} fill="url(#dauFill)" dot={false} activeDot={{ r: 5, stroke: "#16161a", strokeWidth: 2 }} />
+                      <Area type="monotone" dataKey="did" name="Did something" stroke="#60A5FA" strokeWidth={2} fill="transparent" dot={false} activeDot={{ r: 5, stroke: "#16161a", strokeWidth: 2 }} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -673,7 +684,7 @@ export default function OwnerDashboard() {
                 <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                   <Stat label="Signed up" value={d.users.students} note={`${d.users.students - d.users.crs} students + ${d.users.crs} CRs`} />
                   <Stat label="Active today" value={d.users.activeToday} note={`${pct(d.users.activeToday, d.users.students)}% of the class`} />
-                  <Stat label="Active 30 days" value={d.users.active30} note={`${d.users.quiet30} haven't signed in`} />
+                  <Stat label="Active 30 days" value={d.users.active30} note={`${d.users.doers30 ?? 0} did something · ${d.users.quiet30} haven't opened it`} />
                   <Stat label="Picked a name" value={d.users.displayNames} note={`${d.users.hiddenFromLeaderboard} hide it on the leaderboard`} />
                 </dl>
                 <div className="mt-4 h-44">
@@ -703,6 +714,24 @@ export default function OwnerDashboard() {
                 />
               </Panel>
             </div>
+
+            <Panel title="What students did" sub="Real actions in the last 30 days, not just opening the app (counted from Dec 2026 on)">
+              <Chips
+                items={[
+                  ["Opened a material", d.users.actions30?.open || 0],
+                  ["Uploaded", d.users.actions30?.upload || 0],
+                  ["Helpful votes", d.users.actions30?.helpful || 0],
+                  ["Reports", d.users.actions30?.report || 0],
+                  ["Forum questions", d.users.actions30?.post || 0],
+                  ["Forum replies", d.users.actions30?.reply || 0],
+                  ["Feedback sent", d.users.actions30?.feedback || 0],
+                  ["CR work", d.users.actions30?.moderate || 0],
+                ]}
+              />
+              <p className="mt-2 text-xs text-zinc-500">
+                {d.users.doers7 ?? 0} student{d.users.doers7 === 1 ? "" : "s"} did something this week, {d.users.doers30 ?? 0} in the last 30 days.
+              </p>
+            </Panel>
 
             <Panel title="All students" sub={`Everyone in ${className}, with their uploads, forum activity and XP`}>
               <StudentRoster roster={d.users.roster || []} />

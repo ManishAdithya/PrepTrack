@@ -43,4 +43,9 @@ API.interceptors.response.use(
   }
 );
 
+// Tells the backend a student opened a material, for the owner's activity numbers. Never blocks the link.
+export const markOpened = (id) => {
+  if (id) API.post(`/upload/${id}/open`).catch(() => {});
+};
+
 export default API;

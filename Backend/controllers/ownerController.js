@@ -8,10 +8,13 @@ import SecurityLog from "../models/SecurityLog.js";
 import Leaderboard from "../models/Leaderboard.js";
 import Feedback from "../models/Feedback.js";
 import Subject from "../models/Subject.js";
-import { openClasses, inClasses } from "../config/community.js";
+import Activity from "../models/Activity.js";
+import { openClasses, inClasses, currentSemester } from "../config/community.js";
 
 // Owner dashboard: totals and trends for the class, plus the class roster
-// (each student's uploads, forum activity, XP and last sign-in in the past 30 days).
+// (each student's uploads, forum activity, XP and when they were last seen in the past 30 days).
+// "Active" means the student opened the app that day (daily Activity rows) or signed in;
+// "did something" means a real action: opened a material, uploaded, voted, posted, replied...
 
 const TZ = "Asia/Kolkata";
 const DAY = 86400000;
@@ -99,6 +102,7 @@ export const getOverview = async (req, res) => {
       board,
       dbStats,
       feedback,
+      activity,
     ] = await Promise.all([
       User.find(members, { name: 1, displayName: 1, email: 1, rollNumber: 1, role: 1, branch: 1, batch: 1, seed: 1, hideFromLeaderboard: 1, mustChangePassword: 1, lockedUntil: 1 }).lean(),
       User.aggregate([
@@ -122,6 +126,7 @@ export const getOverview = async (req, res) => {
       Leaderboard.find({}, { studentId: 1, score: 1, contributions: 1, flagged: 1 }).lean(),
       mongoose.connection.db.stats(),
       Feedback.find({}, { kind: 1, status: 1 }).lean(),
+      Activity.find({ day: { $gte: dayKey(since(30)) } }, { userId: 1, day: 1, actions: 1, lastAt: 1 }).lean(),
     ]);
 
     const byId = new Map(users.map((u) => [String(u._id), u]));
@@ -129,17 +134,36 @@ export const getOverview = async (req, res) => {
     const crs = users.filter((u) => u.role === "admin").length;
     const demoAccounts = users.filter((u) => u.seed).length;
 
-    // ---- active members: distinct class members that signed in ----
+    // ---- active members: class members who opened the app (or signed in) each day ----
     const live = logins.filter((l) => l.userId && byId.has(String(l.userId)));
-    const activeSince = (days) => new Set(live.filter((l) => l.createdAt >= since(days)).map((l) => String(l.userId))).size;
-    const perDay = new Map();
-    for (const l of live) {
-      const k = dayKey(l.createdAt);
-      if (!perDay.has(k)) perDay.set(k, new Set());
-      perDay.get(k).add(String(l.userId));
+    const acts = activity.filter((a) => byId.has(String(a.userId)));
+    const ACTIONS = ["open", "upload", "helpful", "report", "post", "reply", "feedback", "moderate"];
+    const didSomething = (a) => ACTIONS.some((k) => (a.actions?.[k] || 0) > 0);
+    const present = new Map(); // day -> students active that day
+    const engaged = new Map(); // day -> students who did something that day
+    const mark = (map, day, id) => {
+      if (!map.has(day)) map.set(day, new Set());
+      map.get(day).add(id);
+    };
+    for (const l of live) mark(present, dayKey(l.createdAt), String(l.userId));
+    for (const a of acts) {
+      mark(present, a.day, String(a.userId));
+      if (didSomething(a)) mark(engaged, a.day, String(a.userId));
     }
-    const loginRows = [...perDay].map(([k, set]) => ({ _id: k, n: set.size }));
+    // distinct students over the last `days` calendar days (today counts as day 1)
+    const within = (map, days) => {
+      const ids = new Set();
+      for (let i = 0; i < days; i++) for (const id of map.get(dayKey(Date.now() - i * DAY)) || []) ids.add(id);
+      return ids.size;
+    };
+    const activeSince = (days) => within(present, days);
+    const loginRows = [...present].map(([k, set]) => ({ _id: k, n: set.size }));
+    const engagedRows = [...engaged].map(([k, set]) => ({ _id: k, n: set.size }));
     const active30 = activeSince(30);
+    let did30;
+    // what students did in the last 30 days
+    const actions30 = Object.fromEntries(ACTIONS.map((k) => [k, 0]));
+    for (const a of acts) for (const k of ACTIONS) actions30[k] += a.actions?.[k] || 0;
 
     // ---- content ----
     const byStatus = { approved: 0, pending: 0, rejected: 0, reported: 0, revision: 0 };
@@ -236,9 +260,17 @@ export const getOverview = async (req, res) => {
 
     // ---- every student in the class, for the owner's roster ----
     const lastSeen = new Map();
-    for (const l of live) {
-      const id = String(l.userId);
-      if (!lastSeen.has(id) || l.createdAt > lastSeen.get(id)) lastSeen.set(id, l.createdAt);
+    const seen = (id, at) => {
+      if (at && (!lastSeen.has(id) || at > lastSeen.get(id))) lastSeen.set(id, at);
+    };
+    for (const l of live) seen(String(l.userId), l.createdAt);
+    const daysActive = new Map();
+    const doneBy = new Map();
+    for (const a of acts) {
+      const id = String(a.userId);
+      seen(id, a.lastAt);
+      daysActive.set(id, (daysActive.get(id) || 0) + 1);
+      doneBy.set(id, (doneBy.get(id) || 0) + ACTIONS.reduce((t, k) => t + (a.actions?.[k] || 0), 0));
     }
     const postsBy = tally(discussions.filter((dsc) => dsc.authorId), (dsc) => String(dsc.authorId));
     const repliesBy = tally(
@@ -257,6 +289,8 @@ export const getOverview = async (req, res) => {
           role: u.role,
           joined: new Date(parseInt(id.slice(0, 8), 16) * 1000),
           lastSeen: lastSeen.get(id) || null,
+          daysActive: daysActive.get(id) || 0,
+          actions: doneBy.get(id) || 0,
           uploads: upCount.get(id) || 0,
           live: liveCount.get(id) || 0,
           xp: xpOf.get(id)?.score || 0,
@@ -332,6 +366,16 @@ export const getOverview = async (req, res) => {
     if (storageMB > DB_LIMIT_MB * 0.8) attention.push({ level: "critical", text: `Database is ${Math.round((storageMB / DB_LIMIT_MB) * 100)}% full.` });
     if (demoAccounts) attention.push({ level: "warning", text: `${demoAccounts} demo accounts are still in the database — run seed:clear before launch.` });
     if (!upcoming.length) attention.push({ level: "warning", text: "No upcoming exams posted — students have no countdown." });
+    // the semester the class is in now, and its subjects that nothing has gone live under yet
+    const nowSem = currentSemester(classes[0]?.batch);
+    const nowSubjects = semesterRows.find((s) => s.semester === nowSem)?.subjects || [];
+    const nowEmpty = nowSubjects.filter((s) => !s.live);
+    if (nowSubjects.length && nowEmpty.length)
+      attention.push({
+        level: "warning",
+        text: `${nowEmpty.length} of ${nowSubjects.length} S${nowSem} subject${nowSubjects.length > 1 ? "s" : ""} (this semester) ${nowEmpty.length > 1 ? "have" : "has"} nothing live yet: ${nowEmpty.slice(0, 4).map((s) => s.name).join(", ")}${nowEmpty.length > 4 ? "…" : ""}. Students see them on their dashboard as "needs notes".`,
+      });
+    else if (!nowSubjects.length && subjects.length) attention.push({ level: "warning", text: `No S${nowSem} subjects yet, but that's the semester the class is in now — CRs add them in CR portal → Subjects.` });
     const emptySubjects = semesterRows.flatMap((s) => s.subjects).filter((s) => s.total === 0).length;
     if (subjects.length && emptySubjects) attention.push({ level: "warning", text: `${emptySubjects} subject${emptySubjects > 1 ? "s have" : " has"} no uploads yet.` });
 
@@ -348,8 +392,11 @@ export const getOverview = async (req, res) => {
         active7: activeSince(7),
         active30,
         quiet30: memberCount - active30,
+        doers7: within(engaged, 7),
+        doers30: within(engaged, 30),
+        actions30,
         signups: dailySeries(signupRows, 60),
-        dailyActive: dailySeries(loginRows, 30),
+        dailyActive: dailySeries(loginRows, 30).map((d, i) => ({ ...d, did: (did30 ||= dailySeries(engagedRows, 30))[i].n })),
         classes: classRows,
         roster,
       },
@@ -368,6 +415,7 @@ export const getOverview = async (req, res) => {
         oldestPendingHours: pendingAgeHours,
       },
       subjectsBySemester: semesterRows,
+      currentSemester: nowSem,
       noSemester,
       forum: {
         discussions: discussions.length,

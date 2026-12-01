@@ -321,6 +321,7 @@ const routes = [
     db.materials.unshift(material);
     return { message: "Uploaded!", autoApproved: trusted, material: forStudent(material, me) };
   }],
+  ["post", /^\/upload\/([^/]+)\/open$/, () => null],
   ["post", /^\/upload\/([^/]+)\/upvote$/, ([id], _, me) => {
     const m = db.materials.find((x) => x._id === id);
     if (!m) throw new HttpError(404, "Material not found");

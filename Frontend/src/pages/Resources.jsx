@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Upload, ArrowUpRight, Search, UploadCloud, FileCheck2, ThumbsUp, Flag, ShieldCheck, Hourglass, ChevronRight, ArrowLeft, Trash2, FolderOpen, BookOpen, Link2, Lightbulb } from "lucide-react";
-import API from "../api";
+import API, { markOpened } from "../api";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useGame } from "../context/GameContext.jsx";
 import { useToast } from "../components/ui/Toast.jsx";
@@ -119,8 +119,13 @@ export default function Resources() {
     setShowUpload(false);
     if (params.get("upload")) setParams({}, { replace: true });
   };
+  // "/resources?upload=1&sem=6&subject=<id>" (from the dashboard) opens the form with that subject picked
   useEffect(() => {
-    if (params.get("upload") === "1") openUpload();
+    if (params.get("upload") !== "1") return;
+    openUpload();
+    const sem = Number(params.get("sem"));
+    if (sem) setUpSem(sem);
+    if (params.get("subject")) setUpSubject(params.get("subject"));
   }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleUpload = async (e) => {
@@ -376,7 +381,7 @@ export default function Resources() {
                       <div className="flex gap-3">
                         <t.icon size={18} className="mt-0.5 shrink-0 text-zinc-500" />
                         <div className="min-w-0 flex-1">
-                          <a href={m.fileUrl} target="_blank" rel="noopener noreferrer" className="line-clamp-2 text-[15px] font-semibold leading-snug text-white hover:text-accent">
+                          <a href={m.fileUrl} onClick={() => markOpened(m._id)} target="_blank" rel="noopener noreferrer" className="line-clamp-2 text-[15px] font-semibold leading-snug text-white hover:text-accent">
                             {m.title}
                           </a>
                           <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-zinc-500">
@@ -436,7 +441,7 @@ export default function Resources() {
                             <Trash2 size={13} /> Remove
                           </button>
                         )}
-                        <a href={m.fileUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost ml-auto !min-h-[36px] !px-3 !py-1.5 text-xs">
+                        <a href={m.fileUrl} onClick={() => markOpened(m._id)} target="_blank" rel="noopener noreferrer" className="btn-ghost ml-auto !min-h-[36px] !px-3 !py-1.5 text-xs">
                           Open <ArrowUpRight size={14} />
                         </a>
                       </div>

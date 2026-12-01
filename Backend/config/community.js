@@ -93,3 +93,13 @@ export function openClasses() {
   return [...seen.values()];
 }
 export const inClasses = (classes) => (classes.length ? { $or: classes.map((c) => ({ branch: c.branch, batch: c.batch })) } : {});
+
+// The semester a joining batch is in now. Mirrors currentSemester in Frontend/src/utils/exams.js:
+// odd semesters run June–October, even ones November–May (the 2024 batch is in S6 from Nov 2026).
+export function currentSemester(batch, now = new Date()) {
+  if (!batch) return 1;
+  const m = now.getMonth();
+  const yearIndex = now.getFullYear() - batch - (m >= 5 ? 0 : 1);
+  const sem = m >= 5 && m <= 9 ? yearIndex * 2 + 1 : yearIndex * 2 + 2;
+  return Math.min(6, Math.max(1, sem));
+}

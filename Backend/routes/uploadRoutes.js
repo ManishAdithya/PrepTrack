@@ -22,6 +22,8 @@ router.get("/", authMiddleware, getAvailableMaterials);
 
 // Community moderation
 router.post("/:id/upvote", authMiddleware, toggleUpvote);
+// a student opened a material; only recorded in their daily activity (see utils/activity.js)
+router.post("/:id/open", authMiddleware, (req, res) => res.status(204).end());
 router.post("/:id/report", authMiddleware, reportMaterial);
 
 // Admin-only routes

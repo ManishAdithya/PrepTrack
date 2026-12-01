@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import { batchFromRoll } from "../config/community.js";
+import { trackActivity } from "../utils/activity.js";
 
 // Verifies the token, then loads role/branch/batch from the database (not the token),
 // so a removed CR loses access at once and every route can trust req.user's scope.
@@ -39,6 +40,8 @@ export const authMiddleware = async (req, res, next) => {
       batch: user.batch,
       isOwner: !!user.isOwner,
     };
+    // counts the student as active today (and what they did), so returning visits are seen too
+    trackActivity(req, res);
     next();
   } catch (err) {
     console.error("Auth Middleware Error:", err);

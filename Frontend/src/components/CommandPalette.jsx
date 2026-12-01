@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { Search, CornerDownLeft, FileText, Presentation, FileQuestion, ArrowRight } from "lucide-react";
-import API from "../api";
+import API, { markOpened } from "../api";
 
 const typeIcon = { note: FileText, ppt: Presentation, pyq: FileQuestion };
 
@@ -53,7 +53,10 @@ export default function CommandPalette({ open, setOpen, links = [], actions = []
             hint: `${m.type?.toUpperCase()} · ${m.branch}`,
             icon: typeIcon[m.type] || FileText,
             group: "Study materials",
-            run: () => window.open(m.fileUrl, "_blank", "noopener"),
+            run: () => {
+              markOpened(m._id);
+              window.open(m.fileUrl, "_blank", "noopener");
+            },
           }))
       : [];
     return [...pages, ...acts, ...mats];

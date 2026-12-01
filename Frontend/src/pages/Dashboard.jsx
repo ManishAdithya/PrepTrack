@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, Upload, Megaphone, ArrowUpRight } from "lucide-react";
-import API from "../api";
+import { ChevronRight, Upload, Megaphone, ArrowUpRight, BookOpen } from "lucide-react";
+import API, { markOpened } from "../api";
 import { useUser } from "../context/UserContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useGame } from "../context/GameContext.jsx";
@@ -11,7 +11,7 @@ import Avatar from "../components/ui/Avatar.jsx";
 import Skeleton from "../components/ui/Skeleton.jsx";
 import OwnerAnnouncementCard from "../components/OwnerAnnouncementCard.jsx";
 import ExamCountdown, { UpcomingExams, useCountdownChoice } from "../components/ExamCountdown.jsx";
-import { daysLeft } from "../utils/exams.js";
+import { currentSemester, daysLeft } from "../utils/exams.js";
 import { container, item } from "../components/ui/motion.js";
 import { greeting } from "../utils/gamification.js";
 import { isNew, shortDate, timeAgo, typeOf } from "../utils/ui.js";
@@ -51,15 +51,24 @@ export default function Dashboard() {
   const navigate = useNavigate();
 
   const [materials, setMaterials] = useState([]);
+  const [allMaterials, setAllMaterials] = useState([]);
+  const [subjects, setSubjects] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([API.get("/upload"), API.get("/notification"), API.get("/exams").catch(() => ({ data: [] }))])
-      .then(([m, n, ex]) => {
+    Promise.all([
+      API.get("/upload"),
+      API.get("/notification"),
+      API.get("/exams").catch(() => ({ data: [] })),
+      API.get("/subjects").catch(() => ({ data: [] })),
+    ])
+      .then(([m, n, ex, subs]) => {
         setExams(ex.data);
         setMaterials(m.data.slice(0, 3));
+        setAllMaterials(m.data);
+        setSubjects(subs.data || []);
         setAnnouncements(n.data);
       })
       .catch((err) => console.error("Dashboard Fetch Error:", err))
@@ -80,6 +89,20 @@ export default function Dashboard() {
     setAnnouncements((list) => list.map((a) => (a.id === note.id ? { ...a, dismissed: true, read: true } : a)));
     API.post(`/notification/${note.id}/dismiss`).catch(() => {});
   };
+
+  // this semester's subjects with the fewest live uploads, so students know where an upload helps most
+  const sem = currentSemester(user?.batch || authUser?.batch);
+  const liveIn = (id) => allMaterials.filter((m) => String(m.subjectId) === String(id) && m.status === "approved").length;
+  const needNotes = subjects
+    .filter((s) => s.semester === sem)
+    .map((s) => ({
+      ...s,
+      live: liveIn(s._id),
+      waiting: allMaterials.filter((m) => String(m.subjectId) === String(s._id) && m.status === "pending").length,
+    }))
+    .filter((s) => s.live < 3)
+    .sort((a, b) => a.live - b.live || a.name.localeCompare(b.name))
+    .slice(0, 4);
 
   // the student plus the people right around them on the leaderboard
   const myIndex = game.rank ? game.rank - 1 : -1;
@@ -187,6 +210,7 @@ export default function Dashboard() {
                     <a
                       key={m._id}
                       href={m.fileUrl}
+                      onClick={() => markOpened(m._id)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="group flex items-center gap-3 p-4 transition hover:bg-white/[0.03]"
@@ -206,6 +230,43 @@ export default function Dashboard() {
               )}
             </Card>
           </motion.section>
+
+          {/* ===== This semester's subjects that need uploads ===== */}
+          {!loading && needNotes.length > 0 && (
+            <motion.section variants={item} initial="hidden" animate="show">
+              <SectionHead title={`S${sem} subjects that need notes`} to={`/resources`} linkLabel="All subjects" />
+              <Card variants={null} className="p-0">
+                <ul className="divide-y divide-white/[0.06]">
+                  {needNotes.map((s) => (
+                    <li key={s._id} className="flex items-center gap-3 p-4">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+                        <BookOpen size={17} aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold text-white">{s.name}</div>
+                        <div className={`text-xs ${s.live ? "text-zinc-500" : "text-rose-300"}`}>
+                          {s.live
+                            ? `Only ${s.live} upload${s.live === 1 ? "" : "s"} so far`
+                            : s.waiting
+                            ? `${s.waiting} waiting for review, nothing live yet`
+                            : "Nothing yet. Be the first!"}
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => navigate(`/resources?upload=1&sem=${sem}&subject=${s._id}`)}
+                        className="btn-ghost !min-h-[34px] shrink-0 !px-3 !py-1.5 text-xs"
+                      >
+                        <Upload size={14} /> Upload
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="border-t border-white/[0.06] px-4 py-2.5 text-xs text-zinc-500">
+                  Earn <span className="font-semibold text-accent">+15 XP</span> for a PYQ, +10 for notes, +8 for slides once it goes live.
+                </p>
+              </Card>
+            </motion.section>
+          )}
 
           {/* ===== Announcements ===== */}
           {otherNews.length > 0 && (
