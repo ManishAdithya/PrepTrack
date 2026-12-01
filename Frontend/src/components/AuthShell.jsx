@@ -1,5 +1,6 @@
 import React from "react";
-import { BookOpen, CalendarClock, MessagesSquare, Trophy } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, BookOpen, CalendarClock, MessagesSquare, Sparkles, Trophy } from "lucide-react";
 import { Brand } from "./NavSidebar.jsx";
 import AuroraBackground from "./AuroraBackground.jsx";
 
@@ -15,7 +16,15 @@ export default function AuthShell({ children }) {
   return (
     <div className="relative min-h-screen text-zinc-100">
       <AuroraBackground />
-      <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-4 py-8 lg:grid-cols-2 lg:px-8">
+      <Link
+        to="/about"
+        className="group absolute right-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3.5 py-1.5 text-xs font-semibold text-accent transition hover:border-accent/60 hover:bg-accent/15 sm:right-6 sm:top-5 sm:text-sm"
+      >
+        <Sparkles size={14} aria-hidden="true" />
+        Wanna know what PrepTrack does?
+        <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </Link>
+      <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-4 pb-8 pt-16 lg:grid-cols-2 lg:px-8 lg:py-8">
         <div className="hidden lg:block">
           <Brand subtitle="EEE · Amrita" />
           <h1 className="mt-12 text-6xl font-bold uppercase leading-[0.95] tracking-tight text-white">

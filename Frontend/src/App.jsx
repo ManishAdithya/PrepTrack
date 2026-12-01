@@ -9,6 +9,7 @@ import Login from "./pages/Login.jsx";
 import Signup from "./pages/Signup.jsx";
 import ChangePassword from "./pages/ChangePassword.jsx";
 import Welcome from "./pages/Welcome.jsx";
+import About from "./pages/About.jsx";
 import Feedback from "./pages/Feedback.jsx";
 import OwnerDashboard from "./pages/OwnerDashboard.jsx";
 import OwnerLayout from "./layouts/OwnerLayout.jsx";
@@ -42,6 +43,7 @@ export default function App() {
             {/* Public routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+            <Route path="/about" element={<About />} />
 
             {/* Signed in: change password (forced right after a CR reset) */}
             <Route element={<RequireLogin />}>
