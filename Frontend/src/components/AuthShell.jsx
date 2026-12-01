@@ -24,7 +24,7 @@ export default function AuthShell({ children }) {
         Wanna know what PrepTrack does?
         <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
       </Link>
-      <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-4 pb-8 pt-16 lg:grid-cols-2 lg:px-8 lg:py-8">
+      <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-4 pb-8 pt-20 lg:grid-cols-2 lg:px-8">
         <div className="hidden lg:block">
           <Brand subtitle="EEE · Amrita" />
           <h1 className="mt-12 text-6xl font-bold uppercase leading-[0.95] tracking-tight text-white">
