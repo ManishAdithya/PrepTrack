@@ -6,6 +6,32 @@ const isStandalone = () => window.matchMedia?.("(display-mode: standalone)").mat
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
+// Who turned notifications on in this browser. It survives log out, so the same person signing
+// back in gets them again without asking; someone else signing in on the device doesn't.
+const MARK = "pt_push_user";
+const readMark = () => {
+  try {
+    return localStorage.getItem(MARK) || "";
+  } catch {
+    return "";
+  }
+};
+const writeMark = (id) => {
+  try {
+    if (id) localStorage.setItem(MARK, String(id));
+    else localStorage.removeItem(MARK);
+  } catch {
+    /* storage blocked */
+  }
+};
+const signedInId = () => {
+  try {
+    return JSON.parse(localStorage.getItem("auth_user") || "null")?.id || "";
+  } catch {
+    return "";
+  }
+};
+
 let keyCache;
 async function serverKey() {
   if (keyCache !== undefined) return keyCache;
@@ -49,7 +75,10 @@ export async function pushStatus() {
   try {
     const reg = await navigator.serviceWorker.getRegistration();
     const sub = reg && (await reg.pushManager.getSubscription());
-    return sub && Notification.permission === "granted" ? "on" : "off";
+    if (!sub || Notification.permission !== "granted") return "off";
+    // turned on before the mark existed: it belongs to whoever is signed in
+    if (!readMark() && signedInId()) writeMark(signedInId());
+    return readMark() === String(signedInId()) ? "on" : "off";
   } catch {
     return "off";
   }
@@ -64,6 +93,7 @@ export async function turnOnPush() {
   const reg = await registration();
   const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(key) }));
   await API.post("/push/subscribe", { subscription: sub.toJSON(), device: deviceLabel() });
+  writeMark(signedInId());
   return "on";
 }
 
@@ -74,13 +104,15 @@ export async function turnOffPush() {
     await API.post("/push/unsubscribe", { endpoint: sub.endpoint }).catch(() => {});
     await sub.unsubscribe().catch(() => {});
   }
+  writeMark("");
   return "off";
 }
 
 export const sendTestPush = () => API.post("/push/test").then((r) => r.data);
 
-// On log out: this device stops getting the person's notifications (a shared phone shouldn't keep them).
-// Uses the token explicitly because it's about to be removed.
+// On log out: the server stops sending this person's notifications to this device (a shared phone
+// shouldn't keep getting them). The browser keeps its subscription and the mark, so signing back in
+// switches them straight back on (restorePush). Uses the token explicitly because it's about to be removed.
 export async function forgetDeviceOnLogout(token) {
   try {
     if (!supported() || !token) return;
@@ -88,8 +120,23 @@ export async function forgetDeviceOnLogout(token) {
     const sub = reg && (await reg.pushManager.getSubscription());
     if (!sub) return;
     API.post("/push/unsubscribe", { endpoint: sub.endpoint }, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
-    sub.unsubscribe().catch(() => {});
   } catch {
     /* ignore */
+  }
+}
+
+// After signing in (and on each app start): if this person turned notifications on in this browser
+// before, register the device for them again, quietly. Never asks for permission.
+export async function restorePush(userId) {
+  try {
+    if (DEMO_MODE || !userId || !supported() || readMark() !== String(userId)) return;
+    if (Notification.permission !== "granted") return;
+    const key = await serverKey();
+    if (!key) return;
+    const reg = await registration();
+    const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(key) }));
+    await API.post("/push/subscribe", { subscription: sub.toJSON(), device: deviceLabel() });
+  } catch {
+    /* the switch in the account menu still works */
   }
 }
