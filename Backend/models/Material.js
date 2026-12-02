@@ -35,6 +35,9 @@ const materialSchema = new mongoose.Schema(
     // who approved it: "moderator", "community" (upvotes) or "trusted" (uploader's XP)
     approvedBy: { type: String, default: "" },
 
+    // when the evening "new uploads today" notification included it (utils/uploadDigest.js)
+    digestedAt: { type: Date, default: null },
+
     reviewNotes: {
       type: String,
       default: "",

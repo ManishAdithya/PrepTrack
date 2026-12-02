@@ -19,6 +19,9 @@ const examSchema = new mongoose.Schema(
 
     createdBy: { type: String }, // CR's name
     createdById: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+
+    // the exam date the evening-before reminder was sent for (a rescheduled exam gets a new one)
+    remindedFor: { type: String, default: "" },
   },
   { timestamps: true }
 );
