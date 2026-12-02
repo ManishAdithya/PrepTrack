@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Notification from "../models/Notification.js";
 import { scopeOf } from "../config/community.js";
+import { pushAnnouncement } from "../utils/push.js";
 
 // A CR publishes an announcement. It reaches only the CR's own branch + batch,
 // whatever audience label is chosen.
@@ -17,6 +18,7 @@ export const createNotification = async (req, res) => {
       createdBy: req.user.name,
       ...scopeOf(req.user),
     });
+    await pushAnnouncement(note, req.user.id);
     res.status(201).json(note);
   } catch (err) {
     console.error("Create Notification Error:", err);

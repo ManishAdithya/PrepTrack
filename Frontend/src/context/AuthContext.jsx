@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../api"; // axios instance
+import { forgetDeviceOnLogout } from "../utils/push.js";
 
 const AuthContext = createContext(null);
 
@@ -110,6 +111,12 @@ export function AuthProvider({ children }) {
 
   // LOGOUT
   const logout = () => {
+    // this device stops getting the person's notifications
+    try {
+      forgetDeviceOnLogout(localStorage.getItem("token"));
+    } catch {
+      /* ignore */
+    }
     setUser(null);
     try {
       localStorage.removeItem(KEY);

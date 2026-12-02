@@ -37,6 +37,8 @@ It is currently open to the EEE 2024 batch at Amrita (roll numbers `AM.EN.U4EEE2
 
 - A separate owner dashboard with site-wide totals and trends, a "needs attention" list, and the feedback inbox. Only the owner account can open it.
 
+**Notifications.** Students can turn on phone and laptop notifications (dashboard card or *account menu → Notifications*) for new exams, announcements, replies to their questions and their uploads going live. On iPhone this needs iOS 16.4+ and the app added to the Home Screen.
+
 **Installable app.** PrepTrack is a PWA: on a laptop (Chrome or Edge) or Android, use the install icon or *account menu → Install app*; on an iPhone, Safari → Share → *Add to Home Screen*. The app always loads the live site, so updates reach everyone straight away.
 
 ---
@@ -107,6 +109,7 @@ Set in `Backend/.env.local` locally, and in Vercel → Settings → Environment 
 | `TRUSTED_XP` | XP needed for instant publishing | `150` |
 | `AUTO_APPROVE_UPVOTES` | Helpful votes that publish an upload | `5` |
 | `AUTO_HIDE_REPORTS` | Reports that hide an upload | `5` |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Keys for phone and laptop notifications (`npx web-push generate-vapid-keys`); without them notifications stay off | none |
 
 ---
 

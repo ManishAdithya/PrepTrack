@@ -15,6 +15,7 @@ import examRoutes from "./routes/examRoutes.js";
 import ownerRoutes from "./routes/ownerRoutes.js";
 import subjectRoutes from "./routes/subjectRoutes.js";
 import feedbackRoutes from "./routes/feedbackRoutes.js";
+import pushRoutes from "./routes/pushRoutes.js";
 
 const app = express();
 
@@ -57,6 +58,7 @@ app.use("/api/exams", examRoutes);
 app.use("/api/owner", ownerRoutes);
 app.use("/api/subjects", subjectRoutes);
 app.use("/api/feedback", feedbackRoutes);
+app.use("/api/push", pushRoutes);
 
 // Uploaded files, when stored on this computer (local development without Vercel Blob)
 app.use("/files", express.static(LOCAL_STORAGE_DIR));

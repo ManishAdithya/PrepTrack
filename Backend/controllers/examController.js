@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Exam, { EXAM_TYPES } from "../models/Exam.js";
 import Notification from "../models/Notification.js";
+import { pushAnnouncement } from "../utils/push.js";
 import { scopeOf } from "../config/community.js";
 
 const fmt = (d) =>
@@ -64,13 +65,14 @@ export const createExam = async (req, res) => {
 
     const exam = await Exam.create({ ...data, ...scopeOf(req.user), createdBy: req.user.name, createdById: req.user.id });
 
-    await Notification.create({
+    const note = await Notification.create({
       message: `New exam: ${exam.subject} ${exam.type} on ${fmt(exam.date)}${exam.maxMarks ? ` (${exam.maxMarks} marks)` : ""}.`,
       audience: "Whole class",
       priority: false,
       createdBy: req.user.name,
       ...scopeOf(req.user),
     });
+    await pushAnnouncement(note, req.user.id);
 
     res.status(201).json(exam);
   } catch (err) {
@@ -94,13 +96,14 @@ export const updateExam = async (req, res) => {
 
     // a changed date matters to everyone: tell the class
     if (data.date && data.date.getTime() !== oldDate) {
-      await Notification.create({
+      const note = await Notification.create({
         message: `Rescheduled: ${before.subject} ${before.type} is now on ${fmt(before.date)}.`,
         audience: "Whole class",
         priority: true,
         createdBy: req.user.name,
         ...scopeOf(req.user),
       });
+      await pushAnnouncement(note, req.user.id);
     }
     res.json(before);
   } catch (err) {

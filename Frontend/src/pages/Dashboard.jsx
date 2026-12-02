@@ -10,6 +10,7 @@ import Card from "../components/ui/Card.jsx";
 import Avatar from "../components/ui/Avatar.jsx";
 import Skeleton from "../components/ui/Skeleton.jsx";
 import OwnerAnnouncementCard from "../components/OwnerAnnouncementCard.jsx";
+import { PushPrompt } from "../components/PushNotifications.jsx";
 import ExamCountdown, { UpcomingExams, useCountdownChoice } from "../components/ExamCountdown.jsx";
 import { currentSemester, daysLeft } from "../utils/exams.js";
 import { container, item } from "../components/ui/motion.js";
@@ -152,6 +153,9 @@ export default function Dashboard() {
           </div>
         </motion.div>
       )}
+
+      {/* ===== Ask once to turn on notifications on this device ===== */}
+      <PushPrompt />
 
       {/* ===== Exam countdown (from the CR's schedule) ===== */}
       <motion.div variants={item}>

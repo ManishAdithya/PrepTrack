@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Notification from "../models/Notification.js";
+import { pushAnnouncement } from "../utils/push.js";
 import User from "../models/User.js";
 import { openClasses, inClasses } from "../config/community.js";
 
@@ -44,6 +45,7 @@ export const createOwnerAnnouncement = async (req, res) => {
       audience: "Everyone",
       createdBy: req.user.name,
     });
+    await pushAnnouncement(note);
     res.status(201).json({ _id: note._id, title, message, createdAt: note.createdAt, seen: 0 });
   } catch (err) {
     console.error("Create Owner Announcement Error:", err);

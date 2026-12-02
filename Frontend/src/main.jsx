@@ -15,8 +15,8 @@ createRoot(document.getElementById("root")).render(
   </React.StrictMode>
 );
 
-// Installable app: register the (non-caching) service worker on the live site
-if ("serviceWorker" in navigator && import.meta.env.PROD) {
+// Installable app + notifications: register the (non-caching) service worker (not in the sample-data demo)
+if ("serviceWorker" in navigator && import.meta.env.VITE_DEMO !== "true") {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
 

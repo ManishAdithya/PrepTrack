@@ -4,6 +4,7 @@ import { BarChart3, MessageSquareWarning, ChevronDown, GraduationCap, KeyRound, 
 import { useAuth } from "../context/AuthContext.jsx";
 import Avatar from "./ui/Avatar.jsx";
 import InstallApp from "./InstallApp.jsx";
+import { PushMenuItem } from "./PushNotifications.jsx";
 
 // Avatar button + menu, in the top bar of both portals (also on phones, where there is no sidebar).
 // CRs are students too, so they can switch between their student view and the CR portal here.
@@ -80,6 +81,7 @@ export default function AccountMenu() {
               </Link>
             )}
             <InstallApp className={item} />
+            <PushMenuItem className={item} />
             {!owner && (
               <Link to={inAdmin ? "/admin/feedback" : "/feedback"} className={item} role="menuitem">
                 <MessageSquareWarning size={16} className="text-zinc-500" /> Send feedback

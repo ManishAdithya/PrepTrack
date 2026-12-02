@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Discussion from "../models/Discussion.js";
 import { scopeOf, openClasses, inClasses } from "../config/community.js";
+import { pushToUser } from "../utils/push.js";
 
 // Which discussions a user can see: their own branch + batch. The owner is the main admin
 // over the class rather than a member of it, so they see the forum of every class the site is open to.
@@ -107,6 +108,16 @@ export const addComment = async (req, res) => {
 
     if (!updated) {
       return res.status(404).json({ message: "Discussion not found" });
+    }
+
+    // tell whoever asked, unless they replied to their own thread
+    if (updated.authorId && String(updated.authorId) !== String(req.user.id)) {
+      await pushToUser(updated.authorId, {
+        title: `New reply: ${updated.title}`,
+        body: `${authorName(req.user)}: ${text}`,
+        url: updated.byOwner ? `/owner/forum/${updated._id}` : `/discussions/${updated._id}`,
+        tag: `thread-${updated._id}`,
+      });
     }
 
     res.status(200).json(shown(updated));
