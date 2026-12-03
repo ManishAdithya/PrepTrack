@@ -13,6 +13,8 @@ import { useToast } from "../components/ui/Toast.jsx";
 import { container, item } from "../components/ui/motion.js";
 import { timeAgo } from "../utils/ui.js";
 import AdminBadge, { AdminAvatar } from "../components/ui/AdminBadge.jsx";
+import Reactable from "../components/Reactions.jsx";
+import { applyReaction } from "../utils/reactions.js";
 
 const QUICK_REPLIES = ["Thanks, this helps! 🙏", "Same doubt here 👀", "Can someone share notes?", "Let's form a study group!"];
 
@@ -66,6 +68,23 @@ export default function DiscussionDetail() {
       console.error("Error posting comment:", err);
     } finally {
       setSending(false);
+    }
+  };
+
+  // WhatsApp-style reaction on the question (no commentId) or one reply; shows instantly, then the server's copy
+  const react = async (emoji, commentId) => {
+    const me = user?.isOwner ? "Admin" : user?.name;
+    setPost((p) =>
+      commentId
+        ? { ...p, comments: p.comments.map((c) => (c._id === commentId ? { ...c, reactions: applyReaction(c.reactions, user?.id, me, emoji) } : c)) }
+        : { ...p, reactions: applyReaction(p.reactions, user?.id, me, emoji) }
+    );
+    try {
+      const { data } = await API.post(`/discussions/${id}/react`, { emoji, commentId });
+      setPost(data);
+    } catch (err) {
+      toast({ type: "error", title: err.response?.data?.message || "Couldn't save your reaction" });
+      fetchPost();
     }
   };
 
@@ -141,10 +160,13 @@ export default function DiscussionDetail() {
         </div>
         <h1 className="mt-4 text-2xl font-bold leading-snug text-white sm:text-3xl">{post.title}</h1>
         {post.body && <p className="mt-3 whitespace-pre-line text-zinc-300">{post.body}</p>}
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           {post.tags.filter(Boolean).map((t, i) => (
             <span key={i} className="chip">#{t}</span>
           ))}
+        </div>
+        <div className="mt-3">
+          <Reactable reactions={post.reactions || []} userId={user?.id} onReact={(e) => react(e)} alwaysShow />
         </div>
       </Card>
 
@@ -204,15 +226,15 @@ export default function DiscussionDetail() {
                           </button>
                         )}
                       </div>
-                      <div
-                        className={`rounded-2xl px-4 py-2.5 text-left text-sm leading-relaxed ${c.byOwner ? "admin-glow border" : ""} ${
- mine
- ? "rounded-br-md  bg-ink-600  text-white shadow-glow"
-                            : "rounded-bl-md border border-white/10 bg-white/[0.06] text-zinc-200"
-                        }`}
-                      >
-                        {c.text}
-                      </div>
+                      <Reactable reactions={c.reactions || []} userId={user?.id} onReact={(e) => react(e, c._id)} align={mine ? "right" : "left"}>
+                        <div
+                          className={`rounded-2xl px-4 py-2.5 text-left text-sm leading-relaxed ${c.byOwner ? "admin-glow border" : ""} ${
+                            mine ? "rounded-br-md bg-ink-600 text-white shadow-glow" : "rounded-bl-md border border-white/10 bg-white/[0.06] text-zinc-200"
+                          }`}
+                        >
+                          {c.text}
+                        </div>
+                      </Reactable>
                     </div>
                   </motion.div>
                 );

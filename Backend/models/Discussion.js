@@ -1,5 +1,21 @@
 import mongoose from "mongoose";
 
+// WhatsApp-style reactions: one per person per message (reacting again swaps or removes it).
+// Any single emoji is allowed (the six quick ones plus the full panel behind "+").
+export const isEmoji = (s) =>
+  typeof s === "string" &&
+  s.length <= 16 &&
+  /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2})(?:️|⃣|\p{Emoji_Modifier}|‍\p{Extended_Pictographic}️?)*$/u.test(s);
+const reactionSchema = new mongoose.Schema(
+  {
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    name: String, // shown in "who reacted" (the owner appears as "Admin")
+    emoji: { type: String, required: true, validate: isEmoji },
+    at: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const commentSchema = new mongoose.Schema({
   author: String,
   // who wrote it (display names can change, so "your own comment" is decided by this)
@@ -9,6 +25,7 @@ const commentSchema = new mongoose.Schema({
   byOwner: { type: Boolean, default: false },
   // deleted by its author or a CR: the text is cleared and it shows as "Comment removed"
   removed: { type: Boolean, default: false },
+  reactions: { type: [reactionSchema], default: [] },
   createdAt: { type: Date, default: Date.now }
 });
 
@@ -21,7 +38,8 @@ const discussionSchema = new mongoose.Schema({
   branch: { type: String },
   batch: { type: Number },
   tags: { type: [String], default: [] },
-  comments: { type: [commentSchema], default: [] },   // ⭐ ADDED
+  comments: { type: [commentSchema], default: [] },
+  reactions: { type: [reactionSchema], default: [] }, // on the question itself
   commentsCount: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now },
 });

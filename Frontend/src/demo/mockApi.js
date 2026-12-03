@@ -1,3 +1,4 @@
+import { applyReaction } from "../utils/reactions.js";
 // Demo mode: an axios adapter that answers every API call from in-memory sample data,
 // so the UI can be shown without the backend, MongoDB or Firebase.
 // Enabled only with `npm run demo` (VITE_DEMO=true). Data resets on page refresh.
@@ -442,6 +443,15 @@ const routes = [
   ["get", /^\/discussions\/([^/]+)$/, ([id]) => {
     const d = db.discussions.find((x) => x._id === id);
     if (!d) throw new HttpError(404, "Discussion not found");
+    d.comments.forEach((c, i) => (c._id ||= `${d._id}-c${i}`));
+    return d;
+  }],
+  ["post", /^\/discussions\/([^/]+)\/react$/, ([id], body, me) => {
+    const d = db.discussions.find((x) => x._id === id);
+    if (!d) throw new HttpError(404, "Discussion not found");
+    const target = body.commentId ? d.comments.find((c) => c._id === body.commentId) : d;
+    if (!target) throw new HttpError(404, "Reply not found");
+    target.reactions = applyReaction(target.reactions, me.id || me._id, me.name, body.emoji);
     return d;
   }],
   ["post", /^\/discussions$/, (_, body, me) => {

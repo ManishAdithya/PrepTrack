@@ -6,6 +6,7 @@ import {
   addComment,
   deleteDiscussion,
   deleteComment,
+  react,
 } from "../controllers/discussionController.js";
 import { authMiddleware } from "../middleware/authMiddleware.js";
 
@@ -22,6 +23,9 @@ router.post("/", authMiddleware, createDiscussion);
 
 // Students: Add comment
 router.post("/:id/comment", authMiddleware, addComment);
+
+// react to the question or a reply (WhatsApp-style)
+router.post("/:id/react", authMiddleware, react);
 
 // Author or CR: delete a thread, or one reply
 router.delete("/:id", authMiddleware, deleteDiscussion);

@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import Discussion from "../models/Discussion.js";
+import Discussion, { isEmoji } from "../models/Discussion.js";
 import { scopeOf, openClasses, inClasses } from "../config/community.js";
 import { pushToUser } from "../utils/push.js";
 
@@ -159,11 +159,42 @@ export const deleteComment = async (req, res) => {
     }
     comment.removed = true;
     comment.text = "";
+    comment.reactions = [];
     discussion.commentsCount = Math.max(0, (discussion.commentsCount || 0) - 1);
     await discussion.save();
     res.json(shown(discussion));
   } catch (err) {
     console.error("Delete Comment Error:", err);
     res.status(500).json({ message: "Error deleting comment" });
+  }
+};
+
+// POST /api/discussions/:id/react — { emoji, commentId? } reacts to the question, or to one reply.
+// Like WhatsApp: one reaction per person; the same emoji again removes it, another one replaces it.
+export const react = async (req, res) => {
+  try {
+    const { emoji, commentId } = req.body || {};
+    if (!isEmoji(emoji)) return res.status(400).json({ message: "Pick an emoji to react with." });
+    const discussion = await findInScope(req.params.id, req.user);
+    if (!discussion) return res.status(404).json({ message: "Discussion not found" });
+    let target = discussion;
+    if (commentId) {
+      target = mongoose.isValidObjectId(commentId) ? discussion.comments.id(commentId) : null;
+      if (!target || target.removed) return res.status(404).json({ message: "Reply not found" });
+    }
+    const mine = target.reactions.find((r) => String(r.userId) === String(req.user.id));
+    if (mine && mine.emoji === emoji) {
+      target.reactions = target.reactions.filter((r) => r !== mine);
+    } else if (mine) {
+      mine.emoji = emoji;
+      mine.at = new Date();
+    } else {
+      target.reactions.push({ userId: req.user.id, name: authorName(req.user), emoji });
+    }
+    await discussion.save();
+    res.json(shown(discussion));
+  } catch (err) {
+    console.error("React Error:", err);
+    res.status(500).json({ message: "Couldn't save your reaction" });
   }
 };
