@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Megaphone, Send, Save, Sparkles, Search, Clock, Eye, Users } from "lucide-react";
+import { Megaphone, Send, Save, Sparkles, Search, Clock, Eye, Pencil } from "lucide-react";
 import API from "../../api";
 import { useToast } from "../../components/ui/Toast.jsx";
 import Card from "../../components/ui/Card.jsx";
@@ -27,6 +27,8 @@ export default function AdminAnnouncements() {
   const [loading, setLoading] = useState(true);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState(null);
+  const [editing, setEditing] = useState(null); // { id, message, priority } while fixing a published one
+  const [saving, setSaving] = useState(false);
 
   // Fetch all announcements + branch list from backend
   useEffect(() => {
@@ -65,6 +67,23 @@ export default function AdminAnnouncements() {
       toast({ type: "error", title: "Failed to publish announcement" });
     } finally {
       setPublishing(false);
+    }
+  };
+
+  // Fix a published announcement. Students see it marked "edited"; nobody gets notified again.
+  const saveEdit = async () => {
+    const text = editing.message.trim();
+    if (!text) return toast({ type: "error", title: "The announcement can't be empty" });
+    setSaving(true);
+    try {
+      const { data } = await API.put(`/notification/${editing.id}`, { message: text, priority: editing.priority });
+      setAnnouncements((list) => list.map((a) => (String(a.id || a._id) === String(editing.id) ? { ...a, ...data } : a)));
+      setEditing(null);
+      toast({ title: "Announcement updated", description: "Students see the new text, marked as edited." });
+    } catch (err) {
+      toast({ type: "error", title: "Couldn't save the changes", description: err.response?.data?.message || "Try again." });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -154,13 +173,58 @@ export default function AdminAnnouncements() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     className={`relative overflow-hidden rounded-2xl border p-4 ${x.priority ? "border-rose-400/25 bg-rose-500/[0.08]" : "border-white/[0.06] bg-white/[0.03]"}`}
                   >
-                    {x.priority && <div className="absolute inset-y-0 left-0 w-1 bg-rose-400 " />}
-                    <div className="text-sm text-zinc-200">{x.message}</div>
-                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-                      <Clock size={12} /> {timeAgo(x.createdAt)}
-                      <span className="chip">{audienceLabel(x.audience)}</span>
-                      {x.priority && <span className="chip !border-rose-400/30 !bg-rose-500/10 !text-rose-200">High priority</span>}
-                    </div>
+                    {(editing && String(editing.id) === String(x.id || x._id) ? editing.priority : x.priority) && <div className="absolute inset-y-0 left-0 w-1 bg-rose-400 " />}
+                    {editing && String(editing.id) === String(x.id || x._id) ? (
+                      <div>
+                        <textarea
+                          className="input h-28 resize-none"
+                          value={editing.message}
+                          onChange={(e) => setEditing({ ...editing, message: e.target.value })}
+                          maxLength={500}
+                          autoFocus
+                          aria-label="Edit announcement"
+                        />
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <label className="mr-auto flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
+                            <input
+                              type="checkbox"
+                              checked={editing.priority}
+                              onChange={(e) => setEditing({ ...editing, priority: e.target.checked })}
+                              className="h-4 w-4 accent-rose-400"
+                            />
+                            High priority
+                          </label>
+                          <span className="text-[11px] text-zinc-500">{editing.message.length}/500</span>
+                          <button onClick={() => setEditing(null)} disabled={saving} className="btn-ghost !min-h-[34px] !px-3 !py-1.5 text-xs">
+                            Cancel
+                          </button>
+                          <button onClick={saveEdit} disabled={saving} className="btn-primary !min-h-[34px] !px-3 !py-1.5 text-xs">
+                            <Save size={14} /> {saving ? "Saving…" : "Save"}
+                          </button>
+                        </div>
+                        <p className="mt-2 text-[11px] text-zinc-500">Students see the new text marked as edited. No new notification is sent.</p>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-start gap-2">
+                          <div className="min-w-0 flex-1 whitespace-pre-line text-sm text-zinc-200">{x.message}</div>
+                          <button
+                            onClick={() => setEditing({ id: x.id || x._id, message: x.message, priority: !!x.priority })}
+                            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-zinc-400 transition hover:bg-white/5 hover:text-white"
+                            aria-label="Edit announcement"
+                            title="Edit"
+                          >
+                            <Pencil size={15} />
+                          </button>
+                        </div>
+                        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+                          <Clock size={12} /> {timeAgo(x.createdAt)}
+                          {x.editedAt && <span>· edited {timeAgo(x.editedAt)}</span>}
+                          <span className="chip">{audienceLabel(x.audience)}</span>
+                          {x.priority && <span className="chip !border-rose-400/30 !bg-rose-500/10 !text-rose-200">High priority</span>}
+                        </div>
+                      </>
+                    )}
                   </motion.div>
                 ))}
               </AnimatePresence>

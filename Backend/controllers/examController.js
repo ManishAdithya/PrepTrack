@@ -1,3 +1,4 @@
+import { examName } from "../utils/examName.js";
 import mongoose from "mongoose";
 import Exam, { EXAM_TYPES } from "../models/Exam.js";
 import Notification from "../models/Notification.js";
@@ -66,7 +67,7 @@ export const createExam = async (req, res) => {
     const exam = await Exam.create({ ...data, ...scopeOf(req.user), createdBy: req.user.name, createdById: req.user.id });
 
     const note = await Notification.create({
-      message: `New exam: ${exam.subject} ${exam.type} on ${fmt(exam.date)}${exam.maxMarks ? ` (${exam.maxMarks} marks)` : ""}.`,
+      message: `New exam: ${examName(exam)} on ${fmt(exam.date)}${exam.maxMarks ? ` (${exam.maxMarks} marks)` : ""}.`,
       audience: "Whole class",
       priority: false,
       createdBy: req.user.name,
@@ -97,7 +98,7 @@ export const updateExam = async (req, res) => {
     // a changed date matters to everyone: tell the class
     if (data.date && data.date.getTime() !== oldDate) {
       const note = await Notification.create({
-        message: `Rescheduled: ${before.subject} ${before.type} is now on ${fmt(before.date)}.`,
+        message: `Rescheduled: ${examName(before)} is now on ${fmt(before.date)}.`,
         audience: "Whole class",
         priority: true,
         createdBy: req.user.name,

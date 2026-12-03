@@ -1,3 +1,4 @@
+import { examName } from "./examName.js";
 import Exam from "../models/Exam.js";
 import { pushToClass } from "./push.js";
 
@@ -25,7 +26,7 @@ export async function sendExamReminders(now = new Date()) {
     if (e.remindedFor === key) continue; // already reminded for this date
     const facts = [time(e.date), e.venue, e.durationMinutes ? `${e.durationMinutes} min` : "", e.maxMarks ? `${e.maxMarks} marks` : ""].filter(Boolean).join(" · ");
     const result = await pushToClass(e, {
-      title: `Exam tomorrow: ${e.subject} ${e.type}`,
+      title: `Exam tomorrow: ${examName(e)}`,
       body: `${facts}. All the best!`,
       url: "/#exams",
       tag: `exam-${e._id}`,
@@ -33,7 +34,7 @@ export async function sendExamReminders(now = new Date()) {
     });
     e.remindedFor = key;
     await e.save();
-    out.push({ exam: `${e.branch} ${e.batch} · ${e.subject} ${e.type}`, at: key, sent: result.sent || 0 });
+    out.push({ exam: `${e.branch} ${e.batch} · ${examName(e)}`, at: key, sent: result.sent || 0 });
   }
   return { day: from.toISOString(), reminded: out };
 }

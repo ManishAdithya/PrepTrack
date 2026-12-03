@@ -19,12 +19,53 @@ export const createNotification = async (req, res) => {
       ...scopeOf(req.user),
     });
     await pushAnnouncement(note, req.user.id);
-    res.status(201).json(note);
+    res.status(201).json(shape(note, req.user.id));
   } catch (err) {
     console.error("Create Notification Error:", err);
     res.status(500).json({ message: "Error creating announcement" });
   }
 };
+
+// A CR fixes one of their class's announcements (a typo, a wrong date). Students see it marked
+// "edited"; no new notification goes out, so fixing a typo doesn't ping the whole class again.
+export const updateNotification = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) return res.status(404).json({ message: "Announcement not found" });
+    const message = String(req.body.message || "").trim();
+    if (!message) return res.status(400).json({ message: "Announcement can't be empty" });
+    if (message.length > 500) return res.status(400).json({ message: "Keep it under 500 characters" });
+
+    const note = await Notification.findOne({ _id: id, fromOwner: { $ne: true }, ...scopeOf(req.user) });
+    if (!note) return res.status(404).json({ message: "Announcement not found" });
+    const changed = message !== note.message || (typeof req.body.priority === "boolean" && req.body.priority !== note.priority);
+    if (changed) {
+      note.message = message;
+      if (typeof req.body.priority === "boolean") note.priority = req.body.priority;
+      note.editedAt = new Date();
+      await note.save();
+    }
+    res.json(shape(note, req.user.id));
+  } catch (err) {
+    console.error("Update Notification Error:", err);
+    res.status(500).json({ message: "Error updating announcement" });
+  }
+};
+
+// An announcement as the app sees it, with "read" and "dismissed" for this user
+const shape = (n, userId) => ({
+  id: n._id,
+  message: n.message,
+  audience: n.audience,
+  priority: n.priority,
+  createdBy: n.createdBy,
+  createdAt: n.createdAt,
+  editedAt: n.editedAt || null,
+  read: (n.readBy || []).some((id) => String(id) === String(userId)),
+  fromOwner: !!n.fromOwner,
+  title: n.title || "",
+  dismissed: (n.dismissedBy || []).some((id) => String(id) === String(userId)),
+});
 
 // What a user receives: their own batch's announcements, plus the owner's (which go to every class)
 const inbox = (user) => ({ $or: [scopeOf(user), { fromOwner: true }] });
@@ -36,19 +77,7 @@ export const getNotifications = async (req, res) => {
 
     const notifications = await Notification.find(inbox(req.user)).sort({ createdAt: -1 });
 
-    //"read" property for frontend use
-    const formatted = notifications.map((n) => ({
-      id: n._id,
-      message: n.message,
-      audience: n.audience,
-      priority: n.priority,
-      createdBy: n.createdBy,
-      createdAt: n.createdAt,
-      read: n.readBy.some((id) => String(id) === String(userId)),
-      fromOwner: !!n.fromOwner,
-      title: n.title || "",
-      dismissed: (n.dismissedBy || []).some((id) => String(id) === String(userId)),
-    }));
+    const formatted = notifications.map((n) => shape(n, userId));
 
     res.status(200).json(formatted);
   } catch (err) {

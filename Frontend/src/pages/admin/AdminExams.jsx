@@ -251,7 +251,7 @@ export default function AdminExams() {
         onClose={() => setConfirmDelete(null)}
         width="max-w-md"
         title="Remove this exam?"
-        subtitle={confirmDelete ? `${confirmDelete.subject} ${confirmDelete.type} · ${examWhen(confirmDelete.date)} disappears from everyone's countdown.` : ""}
+        subtitle={confirmDelete ? `${confirmDelete.subject}${confirmDelete.type !== "Other" ? ` ${confirmDelete.type}` : ""} · ${examWhen(confirmDelete.date)} disappears from everyone's countdown.` : ""}
       >
         <div className="flex justify-end gap-2">
           <button onClick={() => setConfirmDelete(null)} className="btn-ghost">Keep</button>

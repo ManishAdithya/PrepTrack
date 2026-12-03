@@ -95,6 +95,7 @@ export default function NotificationBell() {
                     </span>
                     <span className="mt-1 block text-xs text-zinc-500">
                       {timeAgo(n.createdAt)} · {n.fromOwner ? "PrepTrack admin" : n.audience}
+                      {n.editedAt && " · edited"}
                     </span>
                   </span>
                 </button>

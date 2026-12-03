@@ -1,6 +1,7 @@
 import express from "express";
 import {
   createNotification,
+  updateNotification,
   getNotifications,
   markAsRead,
   dismissNotification,
@@ -12,6 +13,9 @@ const router = express.Router();
 
 // Admin can publish announcements
 router.post("/create", authMiddleware, adminOnly, createNotification);
+
+// A CR edits one of their class's announcements
+router.put("/:id", authMiddleware, adminOnly, updateNotification);
 
 // Students and admins can view announcements
 router.get("/", authMiddleware, getNotifications);

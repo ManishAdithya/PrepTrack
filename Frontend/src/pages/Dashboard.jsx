@@ -149,6 +149,7 @@ export default function Dashboard() {
             <div className="text-white">{urgent.message}</div>
             <div className="mt-1 text-xs text-zinc-500">
               {urgent.createdBy} · {timeAgo(urgent.createdAt)}
+              {urgent.editedAt && " · edited"}
             </div>
           </div>
         </motion.div>
@@ -282,6 +283,7 @@ export default function Dashboard() {
                     <div className="text-sm text-zinc-200">{n.message}</div>
                     <div className="mt-1 text-xs text-zinc-500">
                       {n.createdBy} · {timeAgo(n.createdAt)}
+                      {n.editedAt && " · edited"}
                     </div>
                   </div>
                 ))}
