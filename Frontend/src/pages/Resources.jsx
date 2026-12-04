@@ -17,6 +17,7 @@ import { celebrate } from "../utils/confetti.js";
 import { isNew, materialTypes, shortDate, typeOf } from "../utils/ui.js";
 import { useRules } from "../utils/rules.js";
 import { SEMESTERS, currentSemester } from "../utils/exams.js";
+import { checkForNewVersion, isMissingFileError, reloadIntoNewVersion } from "../utils/freshBuild.js";
 
 const XP = { note: 10, ppt: 8, pyq: 15, other: 5 };
 const REPORT_REASONS = ["Wrong subject", "Unreadable / low quality", "Duplicate", "Copyrighted or paid material", "Inappropriate content"];
@@ -188,6 +189,12 @@ export default function Resources() {
         });
       }
     } catch (err) {
+      // this tab is still running an older version of PrepTrack, from before the last update
+      if (!err.response && isMissingFileError(err) && (await checkForNewVersion())) {
+        toast({ type: "info", title: "PrepTrack was just updated", description: "Reloading now. Pick your file and tap Upload again.", duration: 4000 });
+        setTimeout(reloadIntoNewVersion, 1500);
+        return;
+      }
       toast({ type: "error", title: "Upload failed", description: err.response?.data?.message || err.message || "Please try again." });
     } finally {
       setUploading(false);

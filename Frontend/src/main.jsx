@@ -4,6 +4,10 @@ import { BrowserRouter } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
 import App from "./App.jsx";
 import "./index.css";
+import { watchForNewVersion } from "./utils/freshBuild.js";
+
+// a tab or installed app left open across a deploy switches to the new version by itself
+watchForNewVersion();
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>

@@ -1,5 +1,6 @@
-import React from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import React, { useEffect } from "react";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { isOutdated, reloadIntoNewVersion } from "./utils/freshBuild.js";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { UserProvider } from "./context/UserContext.jsx";
 import { ToastProvider } from "./components/ui/Toast.jsx";
@@ -34,11 +35,22 @@ import AdminStudents from "./pages/admin/AdminStudents.jsx";
 import AdminExams from "./pages/admin/AdminExams.jsx";
 import AdminSubjects from "./pages/admin/AdminSubjects.jsx";
 
+// When a newer version of PrepTrack is live, switch to it on the next page change
+// (a full load of the page the student was going to anyway, so nothing they typed is lost)
+function NewVersionReload() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (isOutdated()) reloadIntoNewVersion();
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <UserProvider>
         <ToastProvider>
+          <NewVersionReload />
           <Routes>
             {/* Public routes */}
             <Route path="/login" element={<Login />} />
