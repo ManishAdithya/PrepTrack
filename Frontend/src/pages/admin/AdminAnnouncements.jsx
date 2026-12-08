@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Megaphone, Send, Save, Sparkles, Search, Clock, Eye, Pencil } from "lucide-react";
 import API from "../../api";
@@ -11,6 +11,8 @@ import { container } from "../../components/ui/motion.js";
 import { celebrate } from "../../utils/confetti.js";
 import { readJSON, writeJSON } from "../../utils/gamification.js";
 import { timeAgo } from "../../utils/ui.js";
+import { EmojiText, PtEmojiButton } from "../../components/PtEmoji.jsx";
+import { insertAtCursor } from "../../utils/ptEmojis.js";
 
 // Announcements always go to the CR's whole class (one class, one branch)
 const AUDIENCE = "Whole class";
@@ -22,6 +24,8 @@ export default function AdminAnnouncements() {
 
   const [announcements, setAnnouncements] = useState([]);
   const [message, setMessage] = useState(draft?.message || "");
+  const composeRef = useRef(null);
+  const editRef = useRef(null);
   const [priority, setPriority] = useState(draft?.priority || false);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -102,8 +106,12 @@ export default function AdminAnnouncements() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Composer */}
         <Card className="p-6" spotlight={false}>
-          <h2 className="section-title mb-4">Create a new announcement</h2>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="section-title">Create a new announcement</h2>
+            <PtEmojiButton onPick={(code) => setMessage(insertAtCursor(composeRef.current, message, code).slice(0, 500))} />
+          </div>
           <textarea
+            ref={composeRef}
             className="input h-36 resize-none"
             placeholder="Compose your announcement here…"
             value={message}
@@ -130,7 +138,7 @@ export default function AdminAnnouncements() {
               {priority && <div className="absolute inset-y-0 left-0 w-1 bg-rose-400 " />}
               <div className="flex items-start gap-2 text-sm text-zinc-200">
                 {priority && <Sparkles size={16} className="mt-0.5 shrink-0 text-rose-300" />}
-                {message || <span className="text-zinc-500">Your message will appear here…</span>}
+                {message ? <EmojiText text={message} size={18} big={false} /> : <span className="text-zinc-500">Your message will appear here…</span>}
               </div>
               <div className="mt-2 flex items-center gap-2 text-xs text-zinc-500"><Clock size={12} /> just now · {AUDIENCE}</div>
             </div>
@@ -177,6 +185,7 @@ export default function AdminAnnouncements() {
                     {editing && String(editing.id) === String(x.id || x._id) ? (
                       <div>
                         <textarea
+                          ref={editRef}
                           className="input h-28 resize-none"
                           value={editing.message}
                           onChange={(e) => setEditing({ ...editing, message: e.target.value })}
@@ -185,6 +194,7 @@ export default function AdminAnnouncements() {
                           aria-label="Edit announcement"
                         />
                         <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <PtEmojiButton onPick={(code) => setEditing({ ...editing, message: insertAtCursor(editRef.current, editing.message, code).slice(0, 500) })} />
                           <label className="mr-auto flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
                             <input
                               type="checkbox"
@@ -207,7 +217,7 @@ export default function AdminAnnouncements() {
                     ) : (
                       <>
                         <div className="flex items-start gap-2">
-                          <div className="min-w-0 flex-1 whitespace-pre-line text-sm text-zinc-200">{x.message}</div>
+                          <div className="min-w-0 flex-1 whitespace-pre-line text-sm text-zinc-200"><EmojiText text={x.message} size={18} big={false} /></div>
                           <button
                             onClick={() => setEditing({ id: x.id || x._id, message: x.message, priority: !!x.priority })}
                             className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-zinc-400 transition hover:bg-white/5 hover:text-white"

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Megaphone, Send, Trash2, Eye } from "lucide-react";
 import API from "../api";
@@ -10,6 +10,8 @@ import Skeleton from "../components/ui/Skeleton.jsx";
 import OwnerAnnouncementCard from "../components/OwnerAnnouncementCard.jsx";
 import { container, item } from "../components/ui/motion.js";
 import { timeAgo } from "../utils/ui.js";
+import { EmojiText, PtEmojiButton } from "../components/PtEmoji.jsx";
+import { insertAtCursor } from "../utils/ptEmojis.js";
 
 // The owner's announcements: pinned at the top of every student's dashboard until they tap "Got it"
 export default function OwnerAnnouncements() {
@@ -18,6 +20,8 @@ export default function OwnerAnnouncements() {
   const [students, setStudents] = useState(0);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
+  const titleRef = useRef(null);
+  const messageRef = useRef(null);
   const [posting, setPosting] = useState(false);
   const [confirm, setConfirm] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -76,8 +80,12 @@ export default function OwnerAnnouncements() {
               <Megaphone size={16} className="text-accent" /> New announcement
             </div>
             <div>
-              <label className="label" htmlFor="oa-title">Title</label>
+              <div className="flex items-end justify-between gap-2">
+                <label className="label" htmlFor="oa-title">Title</label>
+                <PtEmojiButton className="mb-1.5" onPick={(code) => setTitle(insertAtCursor(titleRef.current, title, code).slice(0, 100))} />
+              </div>
               <input
+                ref={titleRef}
                 id="oa-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -87,8 +95,12 @@ export default function OwnerAnnouncements() {
               />
             </div>
             <div>
-              <label className="label" htmlFor="oa-message">Message</label>
+              <div className="flex items-end justify-between gap-2">
+                <label className="label" htmlFor="oa-message">Message</label>
+                <PtEmojiButton className="mb-1.5" onPick={(code) => setMessage(insertAtCursor(messageRef.current, message, code).slice(0, 1000))} />
+              </div>
               <textarea
+                ref={messageRef}
                 id="oa-message"
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
@@ -138,8 +150,8 @@ export default function OwnerAnnouncements() {
                   className="flex items-start gap-3 border-t border-white/[0.06] px-5 py-4 first:border-t-0"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-white">{a.title}</div>
-                    <p className="mt-0.5 line-clamp-2 whitespace-pre-line text-sm text-zinc-400">{a.message}</p>
+                    <div className="font-semibold text-white"><EmojiText text={a.title} size={18} big={false} /></div>
+                    <p className="mt-0.5 line-clamp-2 whitespace-pre-line text-sm text-zinc-400"><EmojiText text={a.message} size={18} big={false} /></p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 text-xs text-zinc-500">
                       <span>{timeAgo(a.createdAt)}</span>
                       <span className="inline-flex items-center gap-1">

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { motion } from "framer-motion";
 import { Bug, Lightbulb, MessageCircle, Send, CheckCircle2 } from "lucide-react";
 import API from "../api";
@@ -6,6 +6,8 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { useToast } from "../components/ui/Toast.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
 import { container, item } from "../components/ui/motion.js";
+import { EmojiText, PtEmojiButton } from "../components/PtEmoji.jsx";
+import { insertAtCursor } from "../utils/ptEmojis.js";
 
 const KINDS = [
   { value: "Issue", label: "Something's wrong", icon: Bug, hint: "What happened, and what did you expect? Which page?" },
@@ -19,6 +21,7 @@ export default function Feedback() {
   const toast = useToast();
   const [kind, setKind] = useState("Issue");
   const [message, setMessage] = useState("");
+  const messageRef = useRef(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const k = KINDS.find((x) => x.value === kind);
@@ -69,8 +72,12 @@ export default function Feedback() {
           </div>
 
           <div>
-            <label className="label" htmlFor="fb-message">Your message</label>
+            <div className="flex items-end justify-between gap-2">
+              <label className="label" htmlFor="fb-message">Your message</label>
+              <PtEmojiButton className="mb-1.5" onPick={(code) => setMessage(insertAtCursor(messageRef.current, message, code).slice(0, 2000))} />
+            </div>
             <textarea
+              ref={messageRef}
               id="fb-message"
               value={message}
               onChange={(e) => setMessage(e.target.value)}

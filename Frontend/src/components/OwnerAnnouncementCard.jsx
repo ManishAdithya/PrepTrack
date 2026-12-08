@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { ShieldCheck } from "lucide-react";
 import { timeAgo } from "../utils/ui.js";
+import { EmojiText } from "./PtEmoji.jsx";
 
 // An announcement from the site owner, pinned at the top of the student dashboard
 // until the student taps "Got it". Long messages show two lines with "Read more".
@@ -21,11 +22,11 @@ export default function OwnerAnnouncementCard({ note, onDismiss }) {
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-          <span className="text-sm font-semibold text-white">{note.title}</span>
+          <span className="text-sm font-semibold text-white"><EmojiText text={note.title} size={18} big={false} /></span>
           <span className="rounded bg-accent px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-black">Admin</span>
           <span className="text-xs text-zinc-500">· {timeAgo(note.createdAt)}</span>
         </div>
-        <p className={`mt-0.5 whitespace-pre-line text-[13px] leading-relaxed text-zinc-400 ${open ? "" : "line-clamp-2"}`}>{note.message}</p>
+        <p className={`mt-0.5 whitespace-pre-line text-[13px] leading-relaxed text-zinc-400 ${open ? "" : "line-clamp-2"}`}><EmojiText text={note.message} size={18} big={false} /></p>
         {long && (
           <button type="button" onClick={() => setOpen((o) => !o)} className="mt-0.5 text-xs font-semibold text-accent hover:underline">
             {open ? "Show less" : "Read more"}

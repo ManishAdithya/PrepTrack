@@ -16,6 +16,7 @@ import { currentSemester, daysLeft } from "../utils/exams.js";
 import { container, item } from "../components/ui/motion.js";
 import { greeting } from "../utils/gamification.js";
 import { isNew, shortDate, timeAgo, typeOf } from "../utils/ui.js";
+import { EmojiText } from "../components/PtEmoji.jsx";
 
 // One number with a label; the whole cell is a link
 // `to` starting with # scrolls within the page (a plain anchor); anything else is an app route
@@ -146,7 +147,7 @@ export default function Dashboard() {
         <motion.div variants={item} initial="hidden" animate="show" className="flex gap-3 rounded-2xl border border-accent/40 bg-accent/[0.07] p-4">
           <Megaphone size={18} className="mt-0.5 shrink-0 text-accent" />
           <div className="min-w-0 text-sm">
-            <div className="text-white">{urgent.message}</div>
+            <div className="text-white"><EmojiText text={urgent.message} size={18} big={false} /></div>
             <div className="mt-1 text-xs text-zinc-500">
               {urgent.createdBy} · {timeAgo(urgent.createdAt)}
               {urgent.editedAt && " · edited"}
@@ -280,7 +281,7 @@ export default function Dashboard() {
               <Card variants={null} className="divide-y divide-white/[0.06] p-0">
                 {otherNews.map((n) => (
                   <div key={n.id} className="p-4">
-                    <div className="text-sm text-zinc-200">{n.message}</div>
+                    <div className="text-sm text-zinc-200"><EmojiText text={n.message} size={18} big={false} /></div>
                     <div className="mt-1 text-xs text-zinc-500">
                       {n.createdBy} · {timeAgo(n.createdAt)}
                       {n.editedAt && " · edited"}

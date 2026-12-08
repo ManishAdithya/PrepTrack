@@ -3,6 +3,7 @@ import { Bug, Lightbulb, MessageCircle, Check, CheckCheck, RotateCcw } from "luc
 import API from "../api";
 import Segmented from "./ui/Segmented.jsx";
 import { timeAgo } from "../utils/ui.js";
+import { EmojiText } from "./PtEmoji.jsx";
 
 const KIND = {
   Issue: { icon: Bug, color: "#d03b3b", label: "Issue" },
@@ -75,7 +76,7 @@ export default function FeedbackInbox() {
                   {f.status === "resolved" && <span className="text-emerald-400">✓ resolved</span>}
                   <span className="ml-auto text-zinc-500">{timeAgo(f.createdAt)}</span>
                 </div>
-                <p className="mt-2 whitespace-pre-line text-sm text-zinc-100">{f.message}</p>
+                <p className="mt-2 whitespace-pre-line text-sm text-zinc-100"><EmojiText text={f.message} size={18} big={false} /></p>
                 <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-zinc-500 sm:grid-cols-2">
                   <div>
                     <dt className="inline">From: </dt>

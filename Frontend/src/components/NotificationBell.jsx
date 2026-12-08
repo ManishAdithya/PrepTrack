@@ -90,7 +90,7 @@ export default function NotificationBell() {
                       {n.fromOwner && <ShieldCheck size={14} className="mt-0.5 shrink-0 text-accent" />}
                       {n.priority && <Sparkles size={14} className="mt-0.5 shrink-0 text-rose-300" />}
                       <span className="min-w-0">
-                        {n.fromOwner && n.title && <span className="block font-semibold text-white">{n.title}</span>}
+                        {n.fromOwner && n.title && <span className="block font-semibold text-white"><EmojiText text={n.title} size={16} big={false} /></span>}
                         <EmojiText text={n.message} size={16} big={false} />
                       </span>
                     </span>
