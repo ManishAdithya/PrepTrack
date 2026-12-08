@@ -16,6 +16,8 @@ import AdminBadge, { AdminAvatar } from "../components/ui/AdminBadge.jsx";
 import Reactable from "../components/Reactions.jsx";
 import TypingIndicator from "../components/TypingIndicator.jsx";
 import { applyReaction } from "../utils/reactions.js";
+import { EmojiText, PtEmojiButton } from "../components/PtEmoji.jsx";
+import { insertAtCursor } from "../utils/ptEmojis.js";
 
 const QUICK_REPLIES = ["Thanks, this helps! 🙏", "Same doubt here 👀", "Can someone share notes?", "Let's form a study group!"];
 
@@ -321,8 +323,8 @@ export default function DiscussionDetail() {
           </div>
         ) : (
           <>
-            <h1 className="mt-4 text-2xl font-bold leading-snug text-white sm:text-3xl">{post.title}</h1>
-            {post.body && <p className="mt-3 whitespace-pre-line text-zinc-300">{post.body}</p>}
+            <h1 className="mt-4 text-2xl font-bold leading-snug text-white sm:text-3xl"><EmojiText text={post.title} size={30} big={false} /></h1>
+            {post.body && <p className="mt-3 whitespace-pre-line text-zinc-300"><EmojiText text={post.body} /></p>}
           </>
         )}
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -421,7 +423,7 @@ export default function DiscussionDetail() {
                             mine ? "rounded-br-md bg-ink-600 text-white shadow-glow" : "rounded-bl-md border border-white/10 bg-white/[0.06] text-zinc-200"
                           }`}
                         >
-                          {c.text}
+                          <EmojiText text={c.text} />
                         </div>
                       </Reactable>
                       )}
@@ -451,6 +453,7 @@ export default function DiscussionDetail() {
             }}
             className="flex items-end gap-2"
           >
+            <PtEmojiButton className="self-end" onPick={(code) => onReplyChange(insertAtCursor(replyRef.current, commentText, code))} />
             <textarea
               ref={replyRef}
               rows={1}

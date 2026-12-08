@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bell, Sparkles, CheckCheck, ShieldCheck } from "lucide-react";
 import API from "../api";
+import { EmojiText } from "./PtEmoji.jsx";
 
 const timeAgo = (d) => {
   const s = Math.floor((Date.now() - new Date(d)) / 1000);
@@ -90,7 +91,7 @@ export default function NotificationBell() {
                       {n.priority && <Sparkles size={14} className="mt-0.5 shrink-0 text-rose-300" />}
                       <span className="min-w-0">
                         {n.fromOwner && n.title && <span className="block font-semibold text-white">{n.title}</span>}
-                        {n.message}
+                        <EmojiText text={n.message} size={16} big={false} />
                       </span>
                     </span>
                     <span className="mt-1 block text-xs text-zinc-500">

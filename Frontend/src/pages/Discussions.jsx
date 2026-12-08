@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { MessageSquarePlus, Hash, MessagesSquare, Search, Flame, MessageCircle, X, TrendingUp, Send } from "lucide-react";
@@ -16,6 +16,8 @@ import { celebrate } from "../utils/confetti.js";
 import { timeAgo } from "../utils/ui.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import AdminBadge, { AdminAvatar } from "../components/ui/AdminBadge.jsx";
+import { EmojiText, PtEmojiButton } from "../components/PtEmoji.jsx";
+import { insertAtCursor } from "../utils/ptEmojis.js";
 
 const SUGGESTED_TAGS = ["mid-terms", "pyqs", "doubt", "study-group", "tips", "lab-exam"];
 
@@ -31,6 +33,7 @@ export default function Discussions() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [newTitle, setNewTitle] = useState("");
+  const titleRef = useRef(null);
   const [newBody, setNewBody] = useState("");
   const [tags, setTags] = useState([]);
   const [tagDraft, setTagDraft] = useState("");
@@ -203,7 +206,7 @@ export default function Discussions() {
                                 </span>
                               )}
                             </div>
-                            <div className="mt-1.5 font-display text-lg font-semibold leading-snug text-white">{p.title}</div>
+                            <div className="mt-1.5 font-display text-lg font-semibold leading-snug text-white"><EmojiText text={p.title} size={22} big={false} /></div>
                             <div className="mt-3 flex flex-wrap items-center gap-2">
                               {(p.tags || []).filter(Boolean).map((t, idx) => (
                                 <button
@@ -275,7 +278,7 @@ export default function Discussions() {
                 >
                   <span className="font-display text-xl font-bold text-gradient">{i + 1}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 text-sm font-medium text-zinc-200">{p.title}</span>
+                    <span className="line-clamp-2 text-sm font-medium text-zinc-200"><EmojiText text={p.title} size={18} big={false} /></span>
                     <span className="text-xs text-zinc-500">{p.commentsCount || 0} replies</span>
                   </span>
                 </button>
@@ -294,8 +297,12 @@ export default function Discussions() {
       >
         <form onSubmit={handleCreateDiscussion} className="space-y-5">
           <div>
-            <label className="label">{isOwner ? "Title" : "Question or topic"}</label>
+            <div className="flex items-center justify-between gap-2">
+              <label className="label">{isOwner ? "Title" : "Question or topic"}</label>
+              <PtEmojiButton className="mb-1.5" onPick={(code) => setNewTitle(insertAtCursor(titleRef.current, newTitle, code).slice(0, 200))} />
+            </div>
             <textarea
+              ref={titleRef}
               autoFocus
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}

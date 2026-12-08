@@ -1,11 +1,14 @@
 import mongoose from "mongoose";
+import { isPtEmoji } from "../config/ptEmojis.js";
 
 // WhatsApp-style reactions: one per person per message (reacting again swaps or removes it).
-// Any single emoji is allowed (the six quick ones plus the full panel behind "+").
+// Any single emoji is allowed (the six quick ones plus the full panel behind "+"),
+// and PrepTrack's own emojis as their ":pt-<id>:" shortcode.
 export const isEmoji = (s) =>
-  typeof s === "string" &&
+  isPtEmoji(s) ||
+  (typeof s === "string" &&
   s.length <= 16 &&
-  /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2})(?:️|⃣|\p{Emoji_Modifier}|‍\p{Extended_Pictographic}️?)*$/u.test(s);
+  /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2})(?:️|⃣|\p{Emoji_Modifier}|‍\p{Extended_Pictographic}️?)*$/u.test(s));
 const reactionSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },

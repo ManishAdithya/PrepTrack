@@ -282,6 +282,12 @@ const routes = [
     return { message: "User registered successfully", user: { id: nextId(), name: body.name, email, branch, role: "student" } };
   }],
   ["get", /^\/auth\/me$/, (_, __, me) => ({ ...me, progressPercent: me.role === "student" ? db.progress.progressPercent : undefined })],
+  ["put", /^\/auth\/display-name$/, (_, body, me) => {
+    const name = String(body.displayName || "").trim();
+    if (name.length < 2 || name.length > 24) throw new HttpError(400, "Display name must be 2–24 characters.");
+    me.displayName = name;
+    return { displayName: name };
+  }],
   ["put", /^\/auth\/profile$/, (_, body, me) => {
     ["name", "phone", "year", "email"].forEach((k) => body[k] !== undefined && (me[k] = body[k]));
     return me;

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus, SmilePlus } from "lucide-react";
 import { EMOJI_GROUPS, REACTIONS } from "../utils/reactions.js";
+import { Glyph, PtEmojiGrid } from "./PtEmoji.jsx";
 
 // WhatsApp-style reactions on a forum message. Long-press the message (or tap the smiley next to it)
 // to pick one; one reaction per person, tap the same one again to remove it. The pill under the
@@ -160,6 +161,8 @@ export default function Reactable({ reactions = [], userId, onReact, align = "le
       >
         {more ? (
           <div className="max-h-72 overflow-y-auto p-2">
+            <div className="sticky top-0 z-10 bg-ink-800 px-1 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">PrepTrack</div>
+            <PtEmojiGrid onPick={pick} selected={mine} cols="grid-cols-6" size={30} />
             {EMOJI_GROUPS.map((g) => (
               <div key={g.name}>
                 <div className="sticky top-0 z-10 bg-ink-800 px-1 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{g.name}</div>
@@ -195,7 +198,7 @@ export default function Reactable({ reactions = [], userId, onReact, align = "le
             role="menuitem"
             aria-label={`React ${e}`}
           >
-            {e}
+            <Glyph emoji={e} size={26} />
           </motion.button>
         ))}
             <motion.button
@@ -235,7 +238,7 @@ export default function Reactable({ reactions = [], userId, onReact, align = "le
             >
               {top.map(([e]) => (
                 <motion.span key={e} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 600, damping: 15 }}>
-                  {e}
+                  <Glyph emoji={e} size={16} />
                 </motion.span>
               ))}
               {reactions.length > 1 && <span className="ml-0.5 text-[11px] font-semibold text-zinc-300">{reactions.length}</span>}
@@ -254,7 +257,9 @@ export default function Reactable({ reactions = [], userId, onReact, align = "le
         label="Who reacted"
         className="w-56 rounded-xl border border-white/10 bg-ink-800 p-1.5 text-left shadow-2xl shadow-black/60"
       >
-        <div className="px-2 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{counts.map(([e, n]) => `${e} ${n}`).join("   ")}</div>
+        <div className="px-2 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{counts.map(([e, n]) => (
+            <span key={e} className="mr-2.5 inline-flex items-center gap-1"><Glyph emoji={e} size={14} /> {n}</span>
+          ))}</div>
         <ul className="max-h-48 overflow-y-auto">
           {[...reactions]
             .sort((a, b) => (String(b.userId) === String(userId)) - (String(a.userId) === String(userId)))
@@ -275,7 +280,7 @@ export default function Reactable({ reactions = [], userId, onReact, align = "le
                       {isMe ? "You" : r.name || "Student"}
                       {isMe && <span className="block text-[11px] text-zinc-500">Tap to remove</span>}
                     </span>
-                    <span className="text-lg leading-none">{r.emoji}</span>
+                    <span className="text-lg leading-none"><Glyph emoji={r.emoji} size={22} /></span>
                   </button>
                 </li>
               );
