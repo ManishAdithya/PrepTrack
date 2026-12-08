@@ -451,6 +451,18 @@ const routes = [
     d.comments.forEach((c, i) => (c._id ||= `${d._id}-c${i}`));
     return d;
   }],
+  ["put", /^\/discussions\/([^/]+)\/comments\/([^/]+)$/, ([id, cid], body) => {
+    const c = db.discussions.find((x) => x._id === id)?.comments.find((x) => x._id === cid);
+    if (!c) throw new HttpError(404, "Reply not found");
+    Object.assign(c, { text: body.text, editedAt: new Date().toISOString() });
+    return db.discussions.find((x) => x._id === id);
+  }],
+  ["put", /^\/discussions\/([^/]+)$/, ([id], body) => {
+    const d = db.discussions.find((x) => x._id === id);
+    if (!d) throw new HttpError(404, "Discussion not found");
+    Object.assign(d, { title: body.title, body: body.body || "", editedAt: new Date().toISOString() });
+    return d;
+  }],
   ["post", /^\/discussions\/([^/]+)\/react$/, ([id], body, me) => {
     const d = db.discussions.find((x) => x._id === id);
     if (!d) throw new HttpError(404, "Discussion not found");

@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Send, MessageCircle, Smile, Trash2 } from "lucide-react";
+import { ArrowLeft, Send, MessageCircle, Smile, Trash2, Pencil, Check } from "lucide-react";
 import API from "../api";
 import { useAuth } from "../context/AuthContext.jsx";
 import Card from "../components/ui/Card.jsx";
@@ -27,6 +27,9 @@ export default function DiscussionDetail() {
   // what the confirm box is about to delete: { kind: "thread" } or { kind: "comment", id, text }
   const [confirm, setConfirm] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  // what the author is fixing: { kind: "thread", title, body } or { kind: "comment", id, text }
+  const [editing, setEditing] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
   // CRs and the owner (the main admin, who reads the forum from the owner website) can remove posts
   const isCR = user?.role === "admin" || !!user?.isOwner;
   const base = user?.isOwner ? "/owner/forum" : "/discussions";
@@ -88,6 +91,29 @@ export default function DiscussionDetail() {
     }
   };
 
+  // The author fixes their question or reply. It shows as "edited"; nobody is notified again.
+  const saveEdit = async () => {
+    if (!editing) return;
+    const thread = editing.kind === "thread";
+    if (!(thread ? editing.title : editing.text).trim()) {
+      toast({ type: "error", title: thread ? "The question can't be empty" : "The reply can't be empty" });
+      return;
+    }
+    setSavingEdit(true);
+    try {
+      const { data } = thread
+        ? await API.put(`/discussions/${id}`, { title: editing.title, body: editing.body })
+        : await API.put(`/discussions/${id}/comments/${editing.id}`, { text: editing.text });
+      setPost(data);
+      setEditing(null);
+      toast({ title: thread ? "Question updated" : "Reply updated" });
+    } catch (err) {
+      toast({ type: "error", title: err.response?.data?.message || "Couldn't save the changes" });
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   const doDelete = async () => {
     if (!confirm) return;
     setDeleting(true);
@@ -128,6 +154,17 @@ export default function DiscussionDetail() {
 
   const replies = post.comments.filter((c) => !c.removed).length;
   const canDeleteThread = isCR || isMine(post.authorId);
+  const editingThread = editing?.kind === "thread";
+  const editButtons = (
+    <div className="mt-2 flex items-center justify-end gap-2">
+      <button type="button" onClick={() => setEditing(null)} disabled={savingEdit} className="btn-ghost !min-h-[34px] !px-3 !py-1.5 text-xs">
+        Cancel
+      </button>
+      <button type="button" onClick={saveEdit} disabled={savingEdit} className="btn-primary !min-h-[34px] !px-3 !py-1.5 text-xs">
+        <Check size={14} /> {savingEdit ? "Saving…" : "Save"}
+      </button>
+    </div>
+  );
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="mx-auto max-w-4xl space-y-5">
@@ -146,8 +183,20 @@ export default function DiscussionDetail() {
             <div className="flex items-center gap-2 font-semibold text-white">
               {post.byOwner ? <AdminBadge className="!text-xs" /> : post.author}
             </div>
-            <div className="text-xs text-zinc-400">{post.byOwner ? "posted" : "asked"} {timeAgo(post.createdAt)}</div>
+            <div className="text-xs text-zinc-400">
+              {post.byOwner ? "posted" : "asked"} {timeAgo(post.createdAt)}
+              {post.editedAt && " · edited"}
+            </div>
           </div>
+          {isMine(post.authorId) && !editingThread && (
+            <button
+              onClick={() => setEditing({ kind: "thread", title: post.title, body: post.body || "" })}
+              className="btn-ghost !min-h-[36px] !px-3 !py-1.5 text-xs"
+              aria-label="Edit your question"
+            >
+              <Pencil size={14} /> <span className="hidden sm:inline">Edit</span>
+            </button>
+          )}
           {canDeleteThread && (
             <button
               onClick={() => setConfirm({ kind: "thread" })}
@@ -158,8 +207,32 @@ export default function DiscussionDetail() {
             </button>
           )}
         </div>
-        <h1 className="mt-4 text-2xl font-bold leading-snug text-white sm:text-3xl">{post.title}</h1>
-        {post.body && <p className="mt-3 whitespace-pre-line text-zinc-300">{post.body}</p>}
+        {editingThread ? (
+          <div className="mt-4 space-y-2">
+            <input
+              value={editing.title}
+              onChange={(e) => setEditing({ ...editing, title: e.target.value })}
+              maxLength={200}
+              className="input text-base font-semibold"
+              aria-label="Your question"
+              autoFocus
+            />
+            <textarea
+              value={editing.body}
+              onChange={(e) => setEditing({ ...editing, body: e.target.value })}
+              maxLength={2000}
+              placeholder="Details (optional)"
+              className="input h-28 resize-none"
+              aria-label="Details"
+            />
+            {editButtons}
+          </div>
+        ) : (
+          <>
+            <h1 className="mt-4 text-2xl font-bold leading-snug text-white sm:text-3xl">{post.title}</h1>
+            {post.body && <p className="mt-3 whitespace-pre-line text-zinc-300">{post.body}</p>}
+          </>
+        )}
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {post.tags.filter(Boolean).map((t, i) => (
             <span key={i} className="chip">#{t}</span>
@@ -196,6 +269,7 @@ export default function DiscussionDetail() {
                   );
                 }
                 const canDelete = isCR || isMine(c.authorId);
+                const editingThis = editing?.kind === "comment" && editing.id === c._id;
                 return (
                   <motion.div
                     key={c._id || i}
@@ -216,6 +290,16 @@ export default function DiscussionDetail() {
                           <span className="font-semibold text-zinc-200">{mine ? "You" : c.author}</span>
                         )}{" "}
                         · {timeAgo(c.createdAt)}
+                        {c.editedAt && " · edited"}
+                        {isMine(c.authorId) && !editingThis && (
+                          <button
+                            onClick={() => setEditing({ kind: "comment", id: c._id, text: c.text })}
+                            className="ml-2 inline-flex items-center gap-1 text-zinc-500 transition hover:text-white"
+                            aria-label="Edit your reply"
+                          >
+                            <Pencil size={12} /> Edit
+                          </button>
+                        )}
                         {canDelete && (
                           <button
                             onClick={() => setConfirm({ kind: "comment", id: c._id, text: c.text })}
@@ -226,6 +310,19 @@ export default function DiscussionDetail() {
                           </button>
                         )}
                       </div>
+                      {editingThis ? (
+                        <div className="w-full min-w-[16rem] sm:min-w-[24rem]">
+                          <textarea
+                            value={editing.text}
+                            onChange={(e) => setEditing({ ...editing, text: e.target.value })}
+                            maxLength={2000}
+                            className="input h-24 resize-none text-left"
+                            aria-label="Edit your reply"
+                            autoFocus
+                          />
+                          {editButtons}
+                        </div>
+                      ) : (
                       <Reactable reactions={c.reactions || []} userId={user?.id} onReact={(e) => react(e, c._id)} align={mine ? "right" : "left"}>
                         <div
                           className={`rounded-2xl px-4 py-2.5 text-left text-sm leading-relaxed ${c.byOwner ? "admin-glow border" : ""} ${
@@ -235,6 +332,7 @@ export default function DiscussionDetail() {
                           {c.text}
                         </div>
                       </Reactable>
+                      )}
                     </div>
                   </motion.div>
                 );

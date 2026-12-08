@@ -26,7 +26,9 @@ const commentSchema = new mongoose.Schema({
   // deleted by its author or a CR: the text is cleared and it shows as "Comment removed"
   removed: { type: Boolean, default: false },
   reactions: { type: [reactionSchema], default: [] },
-  createdAt: { type: Date, default: Date.now }
+  createdAt: { type: Date, default: Date.now },
+  // set when its author fixes it afterwards (shown as "edited")
+  editedAt: { type: Date },
 });
 
 const discussionSchema = new mongoose.Schema({
@@ -42,6 +44,7 @@ const discussionSchema = new mongoose.Schema({
   reactions: { type: [reactionSchema], default: [] }, // on the question itself
   commentsCount: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now },
+  editedAt: { type: Date }, // set when its author fixes the question afterwards
 });
 
 export default mongoose.model("Discussion", discussionSchema);

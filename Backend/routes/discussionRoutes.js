@@ -6,6 +6,8 @@ import {
   addComment,
   deleteDiscussion,
   deleteComment,
+  updateDiscussion,
+  updateComment,
   react,
 } from "../controllers/discussionController.js";
 import { authMiddleware } from "../middleware/authMiddleware.js";
@@ -28,6 +30,10 @@ router.post("/:id/comment", authMiddleware, addComment);
 router.post("/:id/react", authMiddleware, react);
 
 // Author or CR: delete a thread, or one reply
+// the author fixes their question or reply
+router.put("/:id", authMiddleware, updateDiscussion);
+router.put("/:id/comments/:commentId", authMiddleware, updateComment);
+
 router.delete("/:id", authMiddleware, deleteDiscussion);
 router.delete("/:id/comments/:commentId", authMiddleware, deleteComment);
 

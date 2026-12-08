@@ -165,6 +165,56 @@ export const addComment = async (req, res) => {
 const canDelete = (authorId, user) =>
   user.isOwner || user.role === "admin" || (!!authorId && String(authorId) === String(user.id));
 
+// Only the person who wrote something may change its words (a CR or the owner can delete it, not reword it)
+const isAuthor = (authorId, user) => !!authorId && String(authorId) === String(user.id);
+
+// PUT /api/discussions/:id — { title, body } the author fixes their question. No notification goes out.
+export const updateDiscussion = async (req, res) => {
+  try {
+    const discussion = await findInScope(req.params.id, req.user);
+    if (!discussion) return res.status(404).json({ message: "Discussion not found" });
+    if (!isAuthor(discussion.authorId, req.user)) return res.status(403).json({ message: "Only the person who posted this can edit it." });
+    const title = String(req.body.title ?? discussion.title).trim();
+    const body = String(req.body.body ?? discussion.body ?? "").trim();
+    if (!title) return res.status(400).json({ message: "The question can't be empty" });
+    if (title.length > 200) return res.status(400).json({ message: "Keep the question under 200 characters" });
+    if (body.length > 2000) return res.status(400).json({ message: "Keep the details under 2000 characters" });
+    if (title !== discussion.title || body !== (discussion.body || "")) {
+      discussion.title = title;
+      discussion.body = body;
+      discussion.editedAt = new Date();
+      await discussion.save();
+    }
+    res.json(shown(discussion));
+  } catch (err) {
+    console.error("Update Discussion Error:", err);
+    res.status(500).json({ message: "Error updating discussion" });
+  }
+};
+
+// PUT /api/discussions/:id/comments/:commentId — { text } the author fixes their reply
+export const updateComment = async (req, res) => {
+  try {
+    const discussion = await findInScope(req.params.id, req.user);
+    if (!discussion) return res.status(404).json({ message: "Discussion not found" });
+    const comment = mongoose.isValidObjectId(req.params.commentId) ? discussion.comments.id(req.params.commentId) : null;
+    if (!comment || comment.removed) return res.status(404).json({ message: "Comment not found" });
+    if (!isAuthor(comment.authorId, req.user)) return res.status(403).json({ message: "Only the person who wrote this can edit it." });
+    const text = String(req.body.text || "").trim();
+    if (!text) return res.status(400).json({ message: "The reply can't be empty" });
+    if (text.length > 2000) return res.status(400).json({ message: "Keep the reply under 2000 characters" });
+    if (text !== comment.text) {
+      comment.text = text;
+      comment.editedAt = new Date();
+      await discussion.save();
+    }
+    res.json(shown(discussion));
+  } catch (err) {
+    console.error("Update Comment Error:", err);
+    res.status(500).json({ message: "Error updating comment" });
+  }
+};
+
 // DELETE a whole thread (with its replies): its author or a CR
 export const deleteDiscussion = async (req, res) => {
   try {
