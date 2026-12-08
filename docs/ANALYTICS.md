@@ -167,7 +167,8 @@ always excluded. CRs also get their own panel. A student who uses several device
 - Every `/api` request is timed and counted per normalised endpoint per hour, using a latency
   histogram (bounds from 10 ms to 10 s plus an overflow bucket).
 - p50, p95 and p99 are estimated by interpolating within the histogram. Failed = 4xx + 5xx.
-- **Status:** Healthy, Degraded or Critical, using the thresholds in `config/analytics.js`.
+- **Status:** the API card judges student-facing requests only; owner pages (`/api/owner/*`) still count in
+  the totals and the slowest-endpoints list. Healthy, Degraded or Critical, using the thresholds in `config/analytics.js`.
   Unknown means there is too little data (for example fewer than 20 requests, or no scheduled
   check). Unknown never shows as Healthy.
 - **Suspicious sign-in activity:**

@@ -478,6 +478,10 @@ export const getHealth = async (req, res) => {
     const curB = buckets.filter((b) => b.hour >= new Date(+r.start - 30 * 60000) && b.hour <= now);
     const prevB = r.prev ? buckets.filter((b) => b.hour >= new Date(+r.prev.start - 30 * 60000) && b.hour < new Date(+r.prev.end - 30 * 60000)) : null;
     const app = summarizeBuckets(curB);
+    // The API status judges what students experience: owner-only endpoints (heavy dashboard
+    // aggregations used by one person) are counted in the totals but left out of the status.
+    const isOwnerRoute = (b) => / \/api\/owner(\/|$)/.test(b.route);
+    const studentApp = summarizeBuckets(curB.filter((b) => !isOwnerRoute(b)));
     const appPrev = prevB ? summarizeBuckets(prevB) : null;
 
     // slowest endpoints (at least 5 requests), by p95
@@ -542,7 +546,7 @@ export const getHealth = async (req, res) => {
     const subscribeRoute = endpoints.find((e) => e.route === "POST /api/push/subscribe");
 
     // statuses
-    const apiStatus = app.requests < th.minRequests ? "unknown" : worst([statusFor(app.rate5xxPct, th.errorRate5xx), statusFor(app.p95, th.p95Ms)]);
+    const apiStatus = studentApp.requests < th.minRequests ? "unknown" : worst([statusFor(studentApp.rate5xxPct, th.errorRate5xx), statusFor(studentApp.p95, th.p95Ms)]);
     const dbStatus = !check.dbOk ? "critical" : worst([statusFor(check.dbLatencyMs, th.dbLatencyMs), storagePct == null ? "unknown" : statusFor(storagePct, th.storagePct)]);
     const authStatus = !logsCur.length ? "unknown" : suspicious.length ? "degraded" : "healthy";
     const feStatus = devicesSeen ? statusFor(errSum(errCur, "frontend"), th.frontendErrors) : "unknown";
@@ -550,7 +554,7 @@ export const getHealth = async (req, res) => {
     const cronAgeH = lastCron ? (now - lastCron.at) / 3600000 : null;
     const cronStatus = cronAgeH == null || cronAgeH > th.scheduledCheckMaxAgeHours ? "unknown" : lastCron.ok ? "healthy" : "critical";
     const components = [
-      { key: "api", label: "API", status: apiStatus, reason: apiStatus === "unknown" ? `Fewer than ${th.minRequests} requests recorded in this period` : `5xx ${app.rate5xxPct ?? 0}% · p95 ${app.p95 ?? "—"} ms` },
+      { key: "api", label: "API", status: apiStatus, reason: apiStatus === "unknown" ? `Fewer than ${th.minRequests} student-facing requests in this period` : `Student-facing requests: 5xx ${studentApp.rate5xxPct ?? 0}% · p95 ${studentApp.p95 ?? "—"} ms (owner pages excluded)` },
       { key: "db", label: "Database", status: dbStatus, reason: check.dbOk ? `Ping ${check.dbLatencyMs} ms · storage ${storagePct ?? "?"}%` : check.note },
       { key: "auth", label: "Sign-in & security", status: authStatus, reason: authStatus === "unknown" ? "No sign-in events in this period" : `${suspicious.length} suspicious pattern(s)` },
       { key: "frontend", label: "App in browsers", status: feStatus, reason: feStatus === "unknown" ? "No device has reported in this period" : `${errSum(errCur, "frontend")} browser error(s)` },
@@ -569,6 +573,7 @@ export const getHealth = async (req, res) => {
         lastScheduledCheck: lastCron ? { at: lastCron.at, ok: lastCron.ok, dbLatencyMs: lastCron.dbLatencyMs } : null,
         lastDashboardCheck: { at: check.at, ok: check.ok, dbLatencyMs: check.dbLatencyMs },
       },
+      studentFacing: { requests: studentApp.requests, rate5xxPct: studentApp.rate5xxPct, p50: studentApp.p50, p95: studentApp.p95, p99: studentApp.p99, avgMs: studentApp.avgMs },
       app: { ...app, change: appPrev ? { requests: compare(app.requests, appPrev.requests).change, rate5xxPct: compare(app.rate5xxPct, appPrev.rate5xxPct).change, p95: compare(app.p95, appPrev.p95).change } : null, previous: appPrev },
       slowest,
       failing,

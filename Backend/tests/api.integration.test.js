@@ -225,4 +225,7 @@ test("request metrics and client errors are recorded and sanitised", async () =>
   assert.ok(!fe.message.includes("a@b.co") && !fe.message.includes("token=abc"));
   assert.ok(await MetricBucket.countDocuments() > 0);
   assert.ok(h.monitoring.method.includes("not uptime monitoring"));
+  // the API status ignores owner-only endpoints; the totals still include them
+  assert.ok(h.studentFacing.requests < h.app.requests);
+  assert.ok(h.slowest.every((e) => typeof e.route === "string"));
 });
