@@ -21,7 +21,9 @@ self.addEventListener("push", (event) => {
       icon: "/icon-192.png",
       badge: "/favicon-32.png",
       tag: data.tag || undefined,
-      renotify: !!data.tag,
+      // a grouped update ("3 new questions") replaces an earlier one without buzzing again;
+      // on a device that has none yet, it alerts as usual
+      renotify: !!data.tag && !data.quiet,
       data: { url: data.url || "/" },
     })
   );

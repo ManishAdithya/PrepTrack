@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import Discussion, { isEmoji } from "../models/Discussion.js";
 import { scopeOf, openClasses, inClasses } from "../config/community.js";
-import { pushToUser } from "../utils/push.js";
+import { pushTo, pushToClass, pushToUser } from "../utils/push.js";
 
 // Which discussions a user can see: their own branch + batch. The owner is the main admin
 // over the class rather than a member of it, so they see the forum of every class the site is open to.
@@ -58,6 +58,39 @@ export const getDiscussionById = async (req, res) => {
 };
 
 // CREATE discussion
+// New questions within this window are shown as one notification ("3 new questions in the forum")
+const GROUP_MINUTES = 30;
+
+// Tell the class (and the site owner) that a question was posted. Questions posted close together
+// share one notification on each device: the newest replaces the earlier one without buzzing again.
+async function notifyNewQuestion(d, user) {
+  try {
+    const cls = { branch: d.branch, batch: d.batch };
+    const recent = await Discussion.countDocuments({ ...cls, createdAt: { $gte: new Date(Date.now() - GROUP_MINUTES * 60000) } });
+    const who = authorName(user);
+    const payload =
+      recent > 1
+        ? { title: `${recent} new questions in the forum`, body: `Latest: ${d.title}`, url: "/discussions", quiet: true }
+        : {
+            title: d.byOwner ? "Admin posted in the forum" : "New question in the forum",
+            body: d.byOwner ? d.title : `${who}: ${d.title}`,
+            url: `/discussions/${d._id}`,
+          };
+    const tag = `forum-${d.branch}-${d.batch}`;
+    await Promise.all([
+      pushToClass(cls, { ...payload, tag }, { exceptUserId: user.id }),
+      // the owner reads every class's forum from the owner pages
+      pushTo(
+        { isOwner: true },
+        { ...payload, tag: `${tag}-owner`, url: recent > 1 ? "/owner/forum" : `/owner/forum/${d._id}`, title: `${payload.title} · ${d.branch} ${d.batch}` },
+        { exceptUserId: user.id }
+      ),
+    ]);
+  } catch (err) {
+    console.error("Forum notification failed:", err.message);
+  }
+}
+
 export const createDiscussion = async (req, res) => {
   try {
     const { title, tags, body } = req.body;
@@ -75,6 +108,7 @@ export const createDiscussion = async (req, res) => {
       batch: where.batch,
     });
 
+    await notifyNewQuestion(discussion, req.user);
     res.status(201).json(shown(discussion));
   } catch (err) {
     console.error("Create Discussion Error:", err);

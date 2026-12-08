@@ -122,7 +122,7 @@ export function PushPrompt() {
             <p className="mt-0.5 text-[13px] leading-relaxed text-zinc-400">
               {status === "ios-install"
                 ? "On iPhone, add PrepTrack to your Home Screen first (Share → Add to Home Screen), then open it from there to turn notifications on."
-                : "New exams, announcements, replies to your questions, and when your upload goes live."}
+                : "New exams, announcements, new forum questions, replies to yours, and when your upload goes live."}
             </p>
             {status === "off" && (
               <div className="mt-2.5 flex items-center gap-2">

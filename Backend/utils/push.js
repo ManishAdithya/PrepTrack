@@ -25,7 +25,7 @@ const cut = (s, n) => {
 
 // Send one notification to every device matching `filter`, leaving out `exceptUserId`.
 // Never throws, and gives up after a few seconds so a slow push service can't hold up a request.
-// payload: { title, body, url, tag }
+// payload: { title, body, url, tag, quiet } (quiet: replace an earlier one with the same tag without buzzing again)
 export async function pushTo(filter, payload, { exceptUserId } = {}) {
   if (!setup()) return { sent: 0, skipped: "not configured" };
   try {
@@ -38,6 +38,7 @@ export async function pushTo(filter, payload, { exceptUserId } = {}) {
       body: cut(payload.body, 180),
       url: payload.url || "/",
       tag: payload.tag || undefined,
+      quiet: !!payload.quiet || undefined,
     });
     let sent = 0;
     const gone = [];
