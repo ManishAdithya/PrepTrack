@@ -10,6 +10,7 @@ const ActivitySchema = new mongoose.Schema(
     actions: { type: mongoose.Schema.Types.Mixed, default: {} },
     firstAt: Date,
     lastAt: Date,
+    pwa: Boolean, // opened in the installed app (standalone) that day (owner analytics; set from Dec 2026)
   },
   { versionKey: false }
 );

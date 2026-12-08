@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test \"tests/*.test.js\"",
     "start": "node server.js",
     "dev": "nodemon server.js",
     "make-admin": "node scripts/makeAdmin.js",
@@ -12,7 +12,8 @@
     "seed": "node scripts/seed.js",
     "seed:clear": "node scripts/seed.js --clear",
     "fresh-start": "node scripts/freshStart.js",
-    "reset-password": "node scripts/resetPassword.js"
+    "reset-password": "node scripts/resetPassword.js",
+    "backfill-analytics": "node scripts/backfillAnalytics.js"
   },
   "keywords": [],
   "author": "",
@@ -32,6 +33,7 @@
     "web-push": "^3.6.7"
   },
   "devDependencies": {
+    "mongodb-memory-server": "^10.4.3",
     "nodemon": "^3.1.10"
   }
 }

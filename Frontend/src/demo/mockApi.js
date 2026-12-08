@@ -3,6 +3,7 @@ import { applyReaction } from "../utils/reactions.js";
 // so the UI can be shown without the backend, MongoDB or Firebase.
 // Enabled only with `npm run demo` (VITE_DEMO=true). Data resets on page refresh.
 import { AxiosError } from "axios";
+import * as ownerDemo from "./mockOwner.js";
 
 const DAY = 86400000;
 const now = Date.now();
@@ -248,6 +249,7 @@ const leaderboardRows = () =>
 
 function currentUser(config) {
   const auth = config.headers?.Authorization || config.headers?.authorization || "";
+  if (String(auth).includes("owner")) return ownerDemo.owner;
   return String(auth).includes("admin") ? admin : student;
 }
 
@@ -259,9 +261,26 @@ class HttpError extends Error {
 }
 
 // [method, pattern, handler(params, body, me)]
+const ownerOnly = (me) => {
+  if (!me.isOwner) throw new HttpError(404, "Not found");
+};
+const query = (config) => new URLSearchParams((config.url || "").split("?")[1] || "");
+
 const routes = [
+  ["get", /^\/owner\/overview$/, (_, __, me) => (ownerOnly(me), ownerDemo.overview())],
+  ["get", /^\/owner\/feedback$/, (_, __, me) => (ownerOnly(me), [])],
+  ["get", /^\/owner\/analytics\/summary$/, (_, __, me, config) => (ownerOnly(me), ownerDemo.summary(query(config).get("range") || "7d"))],
+  ["get", /^\/owner\/analytics\/adoption$/, (_, __, me, config) => (ownerOnly(me), ownerDemo.adoption(query(config).get("range") || "7d"))],
+  ["get", /^\/owner\/analytics\/retention$/, (_, __, me, config) => (ownerOnly(me), ownerDemo.retention(query(config).get("range") || "7d", query(config).get("cohort") || "week"))],
+  ["get", /^\/owner\/analytics\/health$/, (_, __, me, config) => (ownerOnly(me), ownerDemo.health(query(config).get("range") || "7d"))],
   ["post", /^\/auth\/login$/, (_, body) => {
-    const isAdmin = String(body?.identifier || body?.email || "").toLowerCase().includes("admin");
+    const who = String(body?.identifier || body?.email || "").toLowerCase();
+    // "owner" signs in to the owner dashboard (demo sample data)
+    if (who.includes("owner")) {
+      const o = ownerDemo.owner;
+      return { token: "demo-token-owner", id: o._id, role: o.role, name: o.name, branch: o.branch, batch: o.batch, email: o.email, rollNumber: o.rollNumber, isOwner: true, fullName: o.name };
+    }
+    const isAdmin = who.includes("admin");
     const u = isAdmin ? admin : student;
     return {
       token: isAdmin ? "demo-token-admin" : "demo-token-student",
@@ -572,7 +591,7 @@ export async function demoAdapter(config) {
   try {
     if (!route) throw new HttpError(404, `Demo: no handler for ${method.toUpperCase()} ${path}`);
     const params = path.match(route[1]).slice(1);
-    const data = route[2](params, body, currentUser(config));
+    const data = route[2](params, body, currentUser(config), config);
     return respond(200, JSON.parse(JSON.stringify(data)));
   } catch (err) {
     const status = err.status || 500;

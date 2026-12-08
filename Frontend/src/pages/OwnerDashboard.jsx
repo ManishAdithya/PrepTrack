@@ -1,21 +1,20 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AlertTriangle, AlertOctagon, Info, RefreshCw, ShieldCheck } from "lucide-react";
+import { Activity, AlertTriangle, AlertOctagon, BookOpen, CalendarRange, GraduationCap, HeartPulse, Info, LayoutDashboard, RefreshCw, Repeat, ShieldCheck, Smartphone, Users } from "lucide-react";
 import API from "../api";
 import FeedbackInbox from "../components/FeedbackInbox.jsx";
 import Segmented from "../components/ui/Segmented.jsx";
 import Skeleton from "../components/ui/Skeleton.jsx";
 import { container, item } from "../components/ui/motion.js";
 import { examWhen, relative } from "../utils/exams.js";
-
-// ---- chart tokens (validated: single series = brand yellow; two series = #c98500 + #3987e5 on #16161a) ----
-const ACCENT = "#FFD60A";
-const SERIES = { posts: "#c98500", comments: "#3987e5" };
-const STATUS = { good: "#0ca30c", warning: "#fab219", serious: "#ec835a", critical: "#d03b3b", neutral: "#71717a" };
-const AXIS = { fill: "#a1a1aa", fontSize: 11 };
-const GRID = "rgba(255,255,255,0.06)";
+import { ACCENT, AXIS, GRID, RANGE_OPTIONS, SERIES, STATUS, ago, pct, shortDate, shortDay } from "../components/owner/theme.js";
+import { Chips, Panel, RankList, Stat, StatusBar, Tile, Tip } from "../components/owner/ui.jsx";
+import OverviewSummary from "../components/owner/OverviewSummary.jsx";
+import AdoptionTab from "../components/owner/AdoptionTab.jsx";
+import RetentionTab from "../components/owner/RetentionTab.jsx";
+import HealthTab from "../components/owner/HealthTab.jsx";
 
 // what was uploaded: a shared link or a file of some kind
 const KINDS = [
@@ -32,132 +31,6 @@ const TYPES = [
   { key: "pyq", label: "PYQs" },
   { key: "other", label: "Other" },
 ];
-
-const shortDay = (k) => new Date(k + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-const shortDate = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-const pct = (n, of) => (of ? Math.round((n / of) * 100) : 0);
-// "just now", "3 h ago", "yesterday", "5 days ago"
-const ago = (d) => {
-  const mins = Math.round((Date.now() - new Date(d)) / 60000);
-  if (mins < 60) return mins <= 1 ? "just now" : `${mins} min ago`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} h ago`;
-  const days = Math.round(hours / 24);
-  return days === 1 ? "yesterday" : `${days} days ago`;
-};
-
-function Panel({ title, sub, children, className = "", right }) {
-  return (
-    <motion.section variants={item} className={`rounded-2xl border border-white/[0.08] bg-ink-800 p-4 sm:p-5 ${className}`}>
-      <div className="mb-3 flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="font-display text-base font-bold text-white">{title}</h2>
-          {sub && <p className="text-xs text-zinc-500">{sub}</p>}
-        </div>
-        {right}
-      </div>
-      {children}
-    </motion.section>
-  );
-}
-
-function Tile({ label, value, sub }) {
-  return (
-    <div className="rounded-2xl border border-white/[0.08] bg-ink-800 p-4">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{label}</div>
-      <div className="mt-1 font-display text-3xl font-bold text-white">{value}</div>
-      {sub && <div className="mt-0.5 truncate text-xs text-zinc-400">{sub}</div>}
-    </div>
-  );
-}
-
-// small labelled number inside a panel
-function Stat({ label, value, note }) {
-  return (
-    <div className="rounded-xl border border-white/[0.06] bg-ink-900 p-3">
-      <dt className="text-xs text-zinc-500">{label}</dt>
-      <dd className="font-display text-2xl font-bold tabular-nums text-white">{value}</dd>
-      {note && <dd className="text-[11px] text-zinc-500">{note}</dd>}
-    </div>
-  );
-}
-
-// label · count chips
-function Chips({ items }) {
-  return (
-    <div className="flex flex-wrap gap-2 text-xs text-zinc-400">
-      {items.map(([label, n]) => (
-        <span key={label} className="rounded-full border border-white/10 px-2.5 py-1">
-          {label} <span className="font-semibold text-white">{n}</span>
-        </span>
-      ))}
-    </div>
-  );
-}
-
-// One tooltip for every chart: label + values in text ink, colored dot carries identity
-function Tip({ active, payload, label, fmt }) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="rounded-lg border border-white/10 bg-ink-900 px-3 py-2 text-xs shadow-xl">
-      <div className="mb-1 font-semibold text-white">{fmt ? fmt(label) : label}</div>
-      {payload.map((p) => (
-        <div key={p.dataKey} className="flex items-center gap-2 text-zinc-300">
-          <span className="h-2 w-2 rounded-full" style={{ background: p.color }} />
-          {p.name}: <span className="font-semibold text-white">{p.value}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// Horizontal proportion bar + legend with counts (identity never by color alone)
-function StatusBar({ parts }) {
-  const total = parts.reduce((t, p) => t + p.n, 0);
-  return (
-    <div>
-      <div className="flex h-3 w-full gap-[2px] overflow-hidden rounded" role="img" aria-label={parts.map((p) => `${p.label} ${p.n}`).join(", ")}>
-        {total === 0 ? (
-          <div className="h-full w-full bg-white/[0.06]" />
-        ) : (
-          parts.filter((p) => p.n > 0).map((p) => <div key={p.label} title={`${p.label}: ${p.n}`} className="h-full first:rounded-l last:rounded-r" style={{ width: `${(p.n / total) * 100}%`, background: p.color }} />)
-        )}
-      </div>
-      <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm sm:grid-cols-3">
-        {parts.map((p) => (
-          <li key={p.label} className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: p.color }} />
-            <span className="truncate text-zinc-300">{p.label}</span>
-            <span className="ml-auto font-semibold tabular-nums text-white">{p.n}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-// ranked list with a thin bar showing each row's share of the top value
-function RankList({ rows, empty }) {
-  if (!rows.length) return <p className="text-sm text-zinc-400">{empty}</p>;
-  const top = Math.max(...rows.map((r) => r.value), 1);
-  return (
-    <ol className="space-y-2.5">
-      {rows.map((r, i) => (
-        <li key={r.key ?? i} className="text-sm">
-          <div className="flex items-baseline gap-2">
-            <span className="w-4 shrink-0 text-xs tabular-nums text-zinc-500">{i + 1}</span>
-            <span className="min-w-0 flex-1 truncate text-zinc-100">{r.label}</span>
-            <span className="shrink-0 tabular-nums font-semibold text-white">{r.valueLabel ?? r.value}</span>
-          </div>
-          {r.sub && <div className="ml-6 text-[11px] text-zinc-500">{r.sub}</div>}
-          <div className="ml-6 mt-1 h-1 overflow-hidden rounded-full bg-white/[0.06]">
-            <div className="h-full rounded-full" style={{ width: `${(r.value / top) * 100}%`, background: ACCENT }} />
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 const LEVEL = {
   critical: { icon: AlertOctagon, color: STATUS.critical, label: "Critical" },
@@ -269,7 +142,8 @@ const ROSTER_SORTS = [
   { value: "xp", label: "XP", by: (a, b) => b.xp - a.xp || b.uploads - a.uploads },
   { value: "uploads", label: "Uploads", by: (a, b) => b.uploads - a.uploads || b.xp - a.xp },
   { value: "active", label: "Days active", by: (a, b) => (b.daysActive || 0) - (a.daysActive || 0) || (b.actions || 0) - (a.actions || 0) },
-  { value: "seen", label: "Last seen", by: (a, b) => new Date(b.lastSeen || 0) - new Date(a.lastSeen || 0) },
+  { value: "seen", label: "Last seen", by: (a, b) => new Date(b.lastSeen || b.lastActiveDay || 0) - new Date(a.lastSeen || a.lastActiveDay || 0) },
+  { value: "inactive", label: "Longest inactive", by: (a, b) => (b.daysSinceActive ?? 1e9) - (a.daysSinceActive ?? 1e9) },
 ];
 
 function StudentRoster({ roster }) {
@@ -318,7 +192,7 @@ function StudentRoster({ roster }) {
                 <th className="px-3 py-2 font-semibold">Student</th>
                 <th className="px-3 py-2 font-semibold">Roll number</th>
                 <th className="px-3 py-2 font-semibold">Joined</th>
-                <th className="px-3 py-2 font-semibold">Last seen</th>
+                <th className="px-3 py-2 font-semibold">Last active</th>
                 <th className="px-3 py-2 text-right font-semibold">Uploads</th>
                 <th className="px-3 py-2 text-right font-semibold">Forum</th>
                 <th className="px-3 py-2 text-right font-semibold">XP</th>
@@ -342,7 +216,8 @@ function StudentRoster({ roster }) {
                   <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-zinc-300">{r.rollNumber}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-zinc-300">{shortDate(r.joined)}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-zinc-300">
-                    {r.lastSeen ? ago(r.lastSeen) : <span className="text-zinc-600">not in 30 days</span>}
+                    {r.lastSeen ? ago(r.lastSeen) : r.lastActiveDay ? `${r.daysSinceActive} days ago` : <span className="text-zinc-600">never</span>}
+                    {r.lastActiveDay && <div className="text-[11px] text-zinc-500">last active {shortDay(r.lastActiveDay)} · {r.activeDaysAllTime} day{r.activeDaysAllTime === 1 ? "" : "s"} in all</div>}
                     {r.daysActive > 0 && (
                       <div className="text-[11px] text-zinc-500">
                         {r.daysActive} day{r.daysActive === 1 ? "" : "s"} active · {r.actions || 0} action{r.actions === 1 ? "" : "s"}
@@ -485,10 +360,34 @@ function SignInLog({ events }) {
   );
 }
 
+const TABS = [
+  { value: "overview", label: "Overview", icon: LayoutDashboard },
+  { value: "engagement", label: "Student engagement", icon: Users },
+  { value: "resources", label: "Resources", icon: BookOpen },
+  { value: "academic", label: "Academic activity", icon: GraduationCap },
+  { value: "adoption", label: "PWA & notifications", icon: Smartphone },
+  { value: "retention", label: "Retention", icon: Repeat },
+  { value: "health", label: "Technical health", icon: HeartPulse },
+];
+// tabs whose numbers follow the date range (the others keep their own labelled windows)
+const RANGED = new Set(["overview", "adoption", "retention", "health"]);
+
 export default function OwnerDashboard() {
   const [d, setD] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some((t) => t.value === params.get("tab")) ? params.get("tab") : "overview";
+  const range = RANGE_OPTIONS.some((r) => r.value === params.get("range")) ? params.get("range") : "7d";
+  const setParam = (k, v) =>
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p);
+        next.set(k, v);
+        return next;
+      },
+      { replace: true }
+    );
 
   const load = () => {
     setLoading(true);
@@ -528,12 +427,12 @@ export default function OwnerDashboard() {
             <Skeleton className="h-64" />
           </div>
         ) : (
-          <motion.div variants={container} initial="hidden" animate="show" className="space-y-5">
-            <motion.div variants={item}>
+          <div className="space-y-5">
+            <div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <h1 className="text-2xl font-bold text-white sm:text-3xl">{className} at a glance</h1>
                 <div className="ml-auto flex items-center gap-2 text-[11px] text-zinc-500">
-                  Updated {new Date(d.generatedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
+                  Overview updated {new Date(d.generatedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
                   <button onClick={load} className="btn-ghost !min-h-[34px] !px-3 !py-1.5 text-xs" aria-label="Refresh">
                     <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
                   </button>
@@ -543,8 +442,26 @@ export default function OwnerDashboard() {
                 <ShieldCheck size={15} className="mt-0.5 shrink-0 text-accent" />
                 You're the owner and main admin over the class, so your account isn't counted in any of these numbers.
               </p>
-            </motion.div>
+            </div>
 
+            {/* tabs + date range */}
+            <div className="z-20 -mx-4 space-y-2 border-b border-white/[0.06] bg-ink-950 px-4 py-2 md:sticky md:top-16 md:-mx-8 md:px-8">
+              <Segmented size="sm" value={tab} onChange={(v) => setParam("tab", v)} options={TABS} className="w-full" />
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-500">
+                <CalendarRange size={14} className="text-zinc-400" aria-hidden="true" />
+                {RANGED.has(tab) ? (
+                  <>
+                    <Segmented size="sm" value={range} onChange={(v) => setParam("range", v)} options={RANGE_OPTIONS} />
+                    <span>Days follow India time (IST).</span>
+                  </>
+                ) : (
+                  <span>This tab keeps its own fixed windows (shown on each panel). The date range applies to Overview, PWA & notifications, Retention and Technical health.</span>
+                )}
+              </div>
+            </div>
+
+            {tab === "overview" && (
+              <motion.div key="overview" variants={container} initial="hidden" animate="show" className="space-y-5">
             {/* headline numbers */}
             <motion.div variants={item} className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
               <Tile label="Students" value={d.users.students} sub={`${d.users.crs} CR${d.users.crs === 1 ? "" : "s"}${d.users.demoAccounts ? ` · ${d.users.demoAccounts} demo` : ""}`} />
@@ -580,6 +497,85 @@ export default function OwnerDashboard() {
               )}
             </Panel>
 
+                <OverviewSummary range={range} />
+              </motion.div>
+            )}
+
+            {tab === "engagement" && (
+              <motion.div key="engagement" variants={container} initial="hidden" animate="show" className="space-y-5">
+            <div className="grid gap-5 lg:grid-cols-3">
+              <Panel title="Students" sub={`${className} · ${d.users.crs} CR${d.users.crs === 1 ? "" : "s"}`} className="lg:col-span-2">
+                <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                  <Stat label="Signed up" value={d.users.students} note={`${d.users.students - d.users.crs} students + ${d.users.crs} CRs`} />
+                  <Stat label="Active today" value={d.users.activeToday} note={`${pct(d.users.activeToday, d.users.students)}% of the class`} />
+                  <Stat label="Active 30 days" value={d.users.active30} note={`${d.users.doers30 ?? 0} did something · ${d.users.quiet30} haven't opened it`} />
+                  <Stat label="Picked a name" value={d.users.displayNames} note={`${d.users.hiddenFromLeaderboard} hide it on the leaderboard`} />
+                </dl>
+                <div className="mt-4 h-44">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={signupsCumulative} margin={{ left: -20, right: 8, top: 8 }}>
+                      <CartesianGrid stroke={GRID} vertical={false} />
+                      <XAxis dataKey="day" tickFormatter={shortDay} tick={AXIS} axisLine={false} tickLine={false} minTickGap={24} />
+                      <YAxis allowDecimals={false} tick={AXIS} axisLine={false} tickLine={false} />
+                      <Tooltip content={<Tip fmt={shortDay} />} cursor={{ stroke: "rgba(255,255,255,0.25)" }} />
+                      <Line type="stepAfter" dataKey="total" name="Students" stroke={ACCENT} strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: "#16161a", strokeWidth: 2 }} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+                <p className="mt-1 text-xs text-zinc-500">Students signed up · last 60 days</p>
+              </Panel>
+
+              <Panel title="What students did" sub="Real actions in the last 30 days, not just opening the app (counted from Dec 2026 on)">
+              <Chips
+                items={[
+                  ["Opened a material", d.users.actions30?.open || 0],
+                  ["Uploaded", d.users.actions30?.upload || 0],
+                  ["Helpful votes", d.users.actions30?.helpful || 0],
+                  ["Reports", d.users.actions30?.report || 0],
+                  ["Forum questions", d.users.actions30?.post || 0],
+                  ["Forum replies", d.users.actions30?.reply || 0],
+                  ["Feedback sent", d.users.actions30?.feedback || 0],
+                  ["CR work", d.users.actions30?.moderate || 0],
+                ]}
+              />
+              <p className="mt-2 text-xs text-zinc-500">
+                {d.users.doers7 ?? 0} student{d.users.doers7 === 1 ? "" : "s"} did something this week, {d.users.doers30 ?? 0} in the last 30 days.
+              </p>
+              </Panel>
+            </div>
+              <Panel className="lg:col-span-3" title="Daily active students" sub="Opened the app (or signed in), and did something beyond looking · last 30 days">
+                <div className="h-56">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={d.users.dailyActive} margin={{ left: -20, right: 8, top: 8 }}>
+                      <defs>
+                        <linearGradient id="dauFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={ACCENT} stopOpacity={0.22} />
+                          <stop offset="100%" stopColor={ACCENT} stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid stroke={GRID} vertical={false} />
+                      <XAxis dataKey="day" tickFormatter={shortDay} tick={AXIS} axisLine={false} tickLine={false} minTickGap={24} />
+                      <YAxis allowDecimals={false} tick={AXIS} axisLine={false} tickLine={false} />
+                      <Tooltip content={<Tip fmt={shortDay} />} cursor={{ stroke: "rgba(255,255,255,0.25)" }} />
+                      <Area type="monotone" dataKey="n" name="Opened the app" stroke={ACCENT} strokeWidth={2} fill="url(#dauFill)" dot={false} activeDot={{ r: 5, stroke: "#16161a", strokeWidth: 2 }} />
+                      <Area type="monotone" dataKey="did" name="Did something" stroke="#60A5FA" strokeWidth={2} fill="transparent" dot={false} activeDot={{ r: 5, stroke: "#16161a", strokeWidth: 2 }} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </Panel>
+            <Panel title="All students" sub={`Everyone in ${className}, with their uploads, forum activity and XP`}>
+              <StudentRoster roster={d.users.roster || []} />
+            </Panel>
+
+            <Panel title="Sign-ins" sub="Who signed in, and failed attempts · last 30 days">
+              <SignInLog events={d.signIns || []} />
+            </Panel>
+
+              </motion.div>
+            )}
+
+            {tab === "resources" && (
+              <motion.div key="resources" variants={container} initial="hidden" animate="show" className="space-y-5">
             {/* subjects per semester */}
             <Panel title="Subjects by semester" sub="Every subject the CRs added, and what was uploaded under it (all statuses; “live” = approved)">
               <SubjectsBySemester semesters={d.subjectsBySemester} noSemester={d.noSemester} current={d.currentSemester} />
@@ -656,51 +652,8 @@ export default function OwnerDashboard() {
                 </div>
               </Panel>
 
-              <Panel title="Daily active students" sub="Opened the app (or signed in), and did something beyond looking · last 30 days">
-                <div className="h-56">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={d.users.dailyActive} margin={{ left: -20, right: 8, top: 8 }}>
-                      <defs>
-                        <linearGradient id="dauFill" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={ACCENT} stopOpacity={0.22} />
-                          <stop offset="100%" stopColor={ACCENT} stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid stroke={GRID} vertical={false} />
-                      <XAxis dataKey="day" tickFormatter={shortDay} tick={AXIS} axisLine={false} tickLine={false} minTickGap={24} />
-                      <YAxis allowDecimals={false} tick={AXIS} axisLine={false} tickLine={false} />
-                      <Tooltip content={<Tip fmt={shortDay} />} cursor={{ stroke: "rgba(255,255,255,0.25)" }} />
-                      <Area type="monotone" dataKey="n" name="Opened the app" stroke={ACCENT} strokeWidth={2} fill="url(#dauFill)" dot={false} activeDot={{ r: 5, stroke: "#16161a", strokeWidth: 2 }} />
-                      <Area type="monotone" dataKey="did" name="Did something" stroke="#60A5FA" strokeWidth={2} fill="transparent" dot={false} activeDot={{ r: 5, stroke: "#16161a", strokeWidth: 2 }} />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-              </Panel>
             </div>
-
-            {/* students */}
             <div className="grid gap-5 lg:grid-cols-3">
-              <Panel title="Students" sub={`${className} · ${d.users.crs} CR${d.users.crs === 1 ? "" : "s"}`} className="lg:col-span-2">
-                <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                  <Stat label="Signed up" value={d.users.students} note={`${d.users.students - d.users.crs} students + ${d.users.crs} CRs`} />
-                  <Stat label="Active today" value={d.users.activeToday} note={`${pct(d.users.activeToday, d.users.students)}% of the class`} />
-                  <Stat label="Active 30 days" value={d.users.active30} note={`${d.users.doers30 ?? 0} did something · ${d.users.quiet30} haven't opened it`} />
-                  <Stat label="Picked a name" value={d.users.displayNames} note={`${d.users.hiddenFromLeaderboard} hide it on the leaderboard`} />
-                </dl>
-                <div className="mt-4 h-44">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={signupsCumulative} margin={{ left: -20, right: 8, top: 8 }}>
-                      <CartesianGrid stroke={GRID} vertical={false} />
-                      <XAxis dataKey="day" tickFormatter={shortDay} tick={AXIS} axisLine={false} tickLine={false} minTickGap={24} />
-                      <YAxis allowDecimals={false} tick={AXIS} axisLine={false} tickLine={false} />
-                      <Tooltip content={<Tip fmt={shortDay} />} cursor={{ stroke: "rgba(255,255,255,0.25)" }} />
-                      <Line type="stepAfter" dataKey="total" name="Students" stroke={ACCENT} strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: "#16161a", strokeWidth: 2 }} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-                <p className="mt-1 text-xs text-zinc-500">Students signed up · last 60 days</p>
-              </Panel>
-
               <Panel title="Leaderboard" sub={`${d.leaderboard.xpTotal} XP earned in total${d.leaderboard.flagged ? ` · ${d.leaderboard.flagged} flagged` : ""}`}>
                 <RankList
                   empty="Nobody has XP yet."
@@ -714,33 +667,11 @@ export default function OwnerDashboard() {
                 />
               </Panel>
             </div>
+              </motion.div>
+            )}
 
-            <Panel title="What students did" sub="Real actions in the last 30 days, not just opening the app (counted from Dec 2026 on)">
-              <Chips
-                items={[
-                  ["Opened a material", d.users.actions30?.open || 0],
-                  ["Uploaded", d.users.actions30?.upload || 0],
-                  ["Helpful votes", d.users.actions30?.helpful || 0],
-                  ["Reports", d.users.actions30?.report || 0],
-                  ["Forum questions", d.users.actions30?.post || 0],
-                  ["Forum replies", d.users.actions30?.reply || 0],
-                  ["Feedback sent", d.users.actions30?.feedback || 0],
-                  ["CR work", d.users.actions30?.moderate || 0],
-                ]}
-              />
-              <p className="mt-2 text-xs text-zinc-500">
-                {d.users.doers7 ?? 0} student{d.users.doers7 === 1 ? "" : "s"} did something this week, {d.users.doers30 ?? 0} in the last 30 days.
-              </p>
-            </Panel>
-
-            <Panel title="All students" sub={`Everyone in ${className}, with their uploads, forum activity and XP`}>
-              <StudentRoster roster={d.users.roster || []} />
-            </Panel>
-
-            <Panel title="Sign-ins" sub="Who signed in, and failed attempts · last 30 days">
-              <SignInLog events={d.signIns || []} />
-            </Panel>
-
+            {tab === "academic" && (
+              <motion.div key="academic" variants={container} initial="hidden" animate="show" className="space-y-5">
             {/* forum */}
             <div className="grid gap-5 lg:grid-cols-3">
               <Panel title="Forum" sub={`${d.forum.people} student${d.forum.people === 1 ? "" : "s"} have posted or replied`} className="lg:col-span-2">
@@ -868,34 +799,13 @@ export default function OwnerDashboard() {
               <FeedbackInbox />
             </Panel>
 
-            <div className="grid gap-5 lg:grid-cols-2">
-              <Panel title="Security" sub="Sign-ins and passwords">
-                <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                  <Stat label="Failed sign-ins" value={d.security.failed7} note="7 days" />
-                  <Stat label="Lockouts" value={d.security.locks30} note="30 days" />
-                  <Stat label="Password resets" value={d.security.resets30} note="30 days" />
-                  <Stat label="Locked now" value={d.security.lockedNow} note="accounts" />
-                  <Stat label="Must change password" value={d.security.mustChange} note="after a CR reset" />
-                </dl>
-              </Panel>
+              </motion.div>
+            )}
 
-              <Panel title="Database storage" sub="MongoDB Atlas free tier">
-                <div className="font-display text-2xl font-bold text-white">
-                  {d.storage.usedMB} <span className="text-sm font-normal text-zinc-400">of {d.storage.limitMB} MB</span>
-                </div>
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/[0.08]">
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${Math.max(1, Math.min(100, (d.storage.usedMB / d.storage.limitMB) * 100))}%`,
-                      background: d.storage.usedMB / d.storage.limitMB > 0.8 ? STATUS.critical : ACCENT,
-                    }}
-                  />
-                </div>
-                <p className="mt-2 text-xs text-zinc-500">Uploaded files live in Vercel Blob and don't count here.</p>
-              </Panel>
-            </div>
-          </motion.div>
+            {tab === "adoption" && <AdoptionTab range={range} />}
+            {tab === "retention" && <RetentionTab range={range} />}
+            {tab === "health" && <HealthTab range={range} overview={d} />}
+          </div>
         )}
     </>
   );

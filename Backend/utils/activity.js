@@ -1,4 +1,5 @@
 import Activity from "../models/Activity.js";
+import { noteEngagement, isMeaningful } from "./analytics/engagement.js";
 
 // Records what signed-in students do, one row per student per day (see models/Activity.js).
 // Called from authMiddleware for every signed-in request; it writes after the response is sent,
@@ -15,6 +16,8 @@ const RULES = [
   ["POST", /^\/api\/discussions\/?$/, "post"],
   ["POST", /^\/api\/discussions\/[^/]+\/comment$/, "reply"],
   ["POST", /^\/api\/feedback\/?$/, "feedback"],
+  // reading an announcement (tapping it / "Got it"); counted for retention's meaningful actions
+  ["POST", /^\/api\/notification\/[^/]+\/(read|dismiss)$/, "read"],
   // CR work: reviewing uploads, exams, subjects, announcements, the class list
   ["PUT", /^\/api\/upload\/[^/]+\/status$/, "moderate"],
   ["DELETE", /^\/api\/upload\/[^/]+$/, "moderate"],
@@ -25,6 +28,8 @@ const RULES = [
 
 export function actionOf(method, path) {
   if (method === "GET" || method === "HEAD" || method === "OPTIONS") return "visit";
+  // analytics sync calls are not student actions
+  if (/^\/api\/(analytics|push)\//.test(path)) return "visit";
   const hit = RULES.find(([m, re]) => (m === "*" || m === method) && re.test(path));
   return hit ? hit[2] : "visit";
 }
@@ -33,6 +38,24 @@ export function actionOf(method, path) {
 // real actions are always written.
 const lastVisit = new Map();
 const VISIT_EVERY = 10 * 60 * 1000;
+
+// Write one action to today's row, and the student's lifetime engagement when it's a new day
+// or the first meaningful action of the day. `extra` sets more fields on the row (e.g. pwa: true).
+export function recordActivity(userId, kind, extra = {}) {
+  const now = new Date();
+  const day = dayKey(now);
+  const write = () =>
+    Activity.updateOne(
+      { userId, day },
+      { $inc: { [`actions.${kind}`]: 1 }, $set: { lastAt: now, ...extra }, $setOnInsert: { firstAt: now } },
+      { upsert: true }
+    );
+  return write()
+    // two requests creating today's row at the same moment: the loser retries as an update
+    .catch((err) => (err?.code === 11000 ? write() : Promise.reject(err)))
+    .then((r) => noteEngagement(userId, { day, at: now, meaningful: isMeaningful(kind), newDay: !!r?.upsertedCount }))
+    .catch((err) => console.warn("Activity tracking skipped:", err.message));
+}
 
 export function trackActivity(req, res) {
   const user = req.user;
@@ -49,12 +72,6 @@ export function trackActivity(req, res) {
       lastVisit.set(key, +now);
       if (lastVisit.size > 5000) lastVisit.clear();
     }
-    Activity.updateOne(
-      { userId: user.id, day },
-      { $inc: { [`actions.${kind}`]: 1 }, $set: { lastAt: now }, $setOnInsert: { firstAt: now } },
-      { upsert: true }
-    ).catch((err) => {
-      if (err?.code !== 11000) console.error("Activity tracking error:", err.message);
-    });
+    recordActivity(user.id, kind);
   });
 }

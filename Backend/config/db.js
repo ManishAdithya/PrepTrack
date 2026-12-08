@@ -1,5 +1,6 @@
 // config/db.js
 import mongoose from "mongoose";
+import { noteDbConnectError } from "../utils/analytics/metrics.js";
 
 // One shared connection. On Vercel each warm function instance reuses it between requests
 // instead of opening a new connection every time.
@@ -17,6 +18,7 @@ const connectDB = async () => {
       })
       .catch((err) => {
         connecting = null; // let the next request try again
+        noteDbConnectError(); // counted for Technical health once the database is back
         console.error("❌ MongoDB Connection Failed", err.message);
         throw err;
       });

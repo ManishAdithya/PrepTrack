@@ -9,6 +9,7 @@ import Leaderboard from "../models/Leaderboard.js";
 import Feedback from "../models/Feedback.js";
 import Subject from "../models/Subject.js";
 import Activity from "../models/Activity.js";
+import StudentEngagement from "../models/StudentEngagement.js";
 import { openClasses, inClasses, currentSemester } from "../config/community.js";
 
 // Owner dashboard: totals and trends for the class, plus the class roster
@@ -130,6 +131,14 @@ export const getOverview = async (req, res) => {
     ]);
 
     const byId = new Map(users.map((u) => [String(u._id), u]));
+    // lifetime last active day (StudentEngagement), beyond the 30 days the roster otherwise covers
+    const lifetime = new Map(
+      (await StudentEngagement.find({ userId: { $in: users.map((u) => u._id) } }, { userId: 1, lastActiveDay: 1, days: 1 }).lean().catch(() => [])).map((e) => [
+        String(e.userId),
+        { lastActiveDay: e.lastActiveDay || null, activeDaysAllTime: (e.days || []).length },
+      ])
+    );
+    const todayKey = dayKey(now);
     const memberCount = users.length;
     const crs = users.filter((u) => u.role === "admin").length;
     const demoAccounts = users.filter((u) => u.seed).length;
@@ -289,6 +298,9 @@ export const getOverview = async (req, res) => {
           role: u.role,
           joined: new Date(parseInt(id.slice(0, 8), 16) * 1000),
           lastSeen: lastSeen.get(id) || null,
+          lastActiveDay: lifetime.get(id)?.lastActiveDay || null,
+          daysSinceActive: lifetime.get(id)?.lastActiveDay ? Math.round((Date.parse(todayKey) - Date.parse(lifetime.get(id).lastActiveDay)) / DAY) : null,
+          activeDaysAllTime: lifetime.get(id)?.activeDaysAllTime || 0,
           daysActive: daysActive.get(id) || 0,
           actions: doneBy.get(id) || 0,
           uploads: upCount.get(id) || 0,

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useMemo } from "
 import { useNavigate } from "react-router-dom";
 import API from "../api"; // axios instance
 import { forgetDeviceOnLogout, restorePush } from "../utils/push.js";
+import { syncDevice } from "../utils/telemetry.js";
 
 const AuthContext = createContext(null);
 
@@ -41,7 +42,8 @@ export function AuthProvider({ children }) {
           saveUser(next);
           return next;
         });
-        restorePush(data._id);
+        // restore notifications first, then report this device's install/notification state
+        Promise.resolve(restorePush(data._id)).finally(() => syncDevice());
       })
       .catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -70,7 +72,7 @@ export function AuthProvider({ children }) {
       saveUser(u);
       localStorage.setItem("token", data.token);
       // notifications they turned on before come back on by themselves
-      restorePush(u.id);
+      Promise.resolve(restorePush(u.id)).finally(() => syncDevice());
 
       if (u.mustChangePassword) navigate("/change-password", { replace: true });
       else if (u.isOwner) navigate("/owner", { replace: true });

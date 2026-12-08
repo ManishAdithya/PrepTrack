@@ -1,6 +1,7 @@
 import express from "express";
 import { sendExamReminders } from "../utils/examReminders.js";
 import { sendUploadDigest } from "../utils/uploadDigest.js";
+import { runHealthCheck, rollupHealthDays } from "../controllers/ownerAnalyticsController.js";
 
 const router = express.Router();
 
@@ -24,6 +25,14 @@ router.get("/daily", async (req, res) => {
   } catch (err) {
     console.error("Upload digest error:", err);
     out.uploadDigest = { error: err.message };
+  }
+  // independent health check (runs even when nobody uses the site) and daily API totals
+  try {
+    out.healthCheck = await runHealthCheck("cron");
+    out.healthRollup = await rollupHealthDays();
+  } catch (err) {
+    console.error("Cron health check error:", err);
+    out.healthCheck = { error: err.message };
   }
   res.json(out);
 });

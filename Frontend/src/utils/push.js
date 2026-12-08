@@ -1,4 +1,5 @@
 import API, { DEMO_MODE } from "../api";
+import { deviceId, reportError, syncDevice } from "./telemetry.js";
 
 // Phone and laptop notifications (Web Push). The server side is Backend/utils/push.js.
 
@@ -89,11 +90,20 @@ export async function turnOnPush() {
   const key = await serverKey();
   if (!key) throw new Error("Notifications aren't set up yet.");
   const permission = await Notification.requestPermission();
-  if (permission !== "granted") throw new Error(permission === "denied" ? "blocked" : "dismissed");
-  const reg = await registration();
-  const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(key) }));
-  await API.post("/push/subscribe", { subscription: sub.toJSON(), device: deviceLabel() });
+  if (permission !== "granted") {
+    syncDevice({ force: true }); // the owner's analytics see the new permission
+    throw new Error(permission === "denied" ? "blocked" : "dismissed");
+  }
+  try {
+    const reg = await registration();
+    const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(key) }));
+    await API.post("/push/subscribe", { subscription: sub.toJSON(), device: deviceLabel(), deviceId: deviceId() });
+  } catch (err) {
+    reportError("push", `Subscribe failed: ${err?.response?.status || ""} ${err?.name || ""} ${err?.message || ""}`);
+    throw err;
+  }
   writeMark(signedInId());
+  syncDevice({ force: true });
   return "on";
 }
 
@@ -105,6 +115,7 @@ export async function turnOffPush() {
     await sub.unsubscribe().catch(() => {});
   }
   writeMark("");
+  syncDevice({ force: true });
   return "off";
 }
 
@@ -119,7 +130,7 @@ export async function forgetDeviceOnLogout(token) {
     const reg = await navigator.serviceWorker.getRegistration();
     const sub = reg && (await reg.pushManager.getSubscription());
     if (!sub) return;
-    API.post("/push/unsubscribe", { endpoint: sub.endpoint }, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+    API.post("/push/unsubscribe", { endpoint: sub.endpoint, reason: "logout" }, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
   } catch {
     /* ignore */
   }
@@ -135,7 +146,7 @@ export async function restorePush(userId) {
     if (!key) return;
     const reg = await registration();
     const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(key) }));
-    await API.post("/push/subscribe", { subscription: sub.toJSON(), device: deviceLabel() });
+    await API.post("/push/subscribe", { subscription: sub.toJSON(), device: deviceLabel(), deviceId: deviceId() });
   } catch {
     /* the switch in the account menu still works */
   }

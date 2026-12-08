@@ -17,8 +17,17 @@ import subjectRoutes from "./routes/subjectRoutes.js";
 import feedbackRoutes from "./routes/feedbackRoutes.js";
 import pushRoutes from "./routes/pushRoutes.js";
 import cronRoutes from "./routes/cronRoutes.js";
+import analyticsRoutes from "./routes/analyticsRoutes.js";
+import { requestMetrics } from "./utils/analytics/metrics.js";
+import { captureConsoleErrors, recordError } from "./utils/analytics/errors.js";
+
+// sanitised server errors also go to the owner's Technical health log
+captureConsoleErrors();
 
 const app = express();
+
+// On Vercel the client's address arrives in X-Forwarded-For (used by the sign-in security log)
+if (process.env.VERCEL) app.set("trust proxy", 1);
 
 // CORS: allow the frontend on any local port (Vite moves to 3001, 3002... if 3000 is busy),
 // plus FRONTEND_URL from .env for a deployed frontend.
@@ -28,6 +37,9 @@ const isAllowedOrigin = (origin) =>
   origin === process.env.FRONTEND_URL;
 
 app.use(cors({ origin: (origin, cb) => cb(null, isAllowedOrigin(origin)), credentials: true }));
+
+// request counts, errors and response times for the owner's Technical health view
+app.use("/api", requestMetrics);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -61,6 +73,15 @@ app.use("/api/subjects", subjectRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/push", pushRoutes);
 app.use("/api/cron", cronRoutes);
+app.use("/api/analytics", analyticsRoutes);
+
+// Anything a route didn't catch: log it (sanitised) and answer with a plain 500
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  recordError({ component: "api", severity: err.status && err.status < 500 ? "warning" : "error", message: err, route: `${req.method} ${req.baseUrl || ""}${req.route?.path || ""}` });
+  if (res.headersSent) return;
+  res.status(err.status && err.status < 500 ? err.status : 500).json({ message: err.status && err.status < 500 ? "Bad request" : "Server error" });
+});
 
 // Uploaded files, when stored on this computer (local development without Vercel Blob)
 app.use("/files", express.static(LOCAL_STORAGE_DIR));

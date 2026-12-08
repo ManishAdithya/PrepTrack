@@ -24,7 +24,7 @@ self.addEventListener("push", (event) => {
       // a grouped update ("3 new questions") replaces an earlier one without buzzing again;
       // on a device that has none yet, it alerts as usual
       renotify: !!data.tag && !data.quiet,
-      data: { url: data.url || "/" },
+      data: { url: data.url || "/", d: data.d || undefined },
     })
   );
 });
@@ -32,6 +32,20 @@ self.addEventListener("push", (event) => {
 // Tapping it opens PrepTrack on the right page (reusing an open window when there is one)
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  // tell the server which notification was tapped (counted once per device; never delays opening)
+  const dispatchId = event.notification.data?.d;
+  if (dispatchId) {
+    event.waitUntil(
+      self.registration.pushManager
+        .getSubscription()
+        .then((sub) =>
+          sub
+            ? fetch("/api/push/click", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ d: dispatchId, e: sub.endpoint }), keepalive: true })
+            : null
+        )
+        .catch(() => {})
+    );
+  }
   const url = new URL(event.notification.data?.url || "/", self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
