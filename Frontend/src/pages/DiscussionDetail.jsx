@@ -39,6 +39,17 @@ export default function DiscussionDetail() {
   const [sending, setSending] = useState(false);
 
   const bottomRef = useRef(null);
+  const replyRef = useRef(null);
+  // on phones the keyboard's Enter adds a new line; on a laptop Enter sends
+  const touchScreen = typeof window !== "undefined" && window.matchMedia?.("(hover: none) and (pointer: coarse)").matches;
+
+  // the reply box grows with each new line (up to about 7 lines, then it scrolls), and shrinks back after sending
+  useEffect(() => {
+    const el = replyRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight + 2, 180)}px`;
+  }, [commentText]);
 
   const fetchPost = async () => {
     try {
@@ -325,7 +336,7 @@ export default function DiscussionDetail() {
                       ) : (
                       <Reactable reactions={c.reactions || []} userId={user?.id} onReact={(e) => react(e, c._id)} align={mine ? "right" : "left"}>
                         <div
-                          className={`rounded-2xl px-4 py-2.5 text-left text-sm leading-relaxed ${c.byOwner ? "admin-glow border" : ""} ${
+                          className={`whitespace-pre-line break-words rounded-2xl px-4 py-2.5 text-left text-sm leading-relaxed ${c.byOwner ? "admin-glow border" : ""} ${
                             mine ? "rounded-br-md bg-ink-600 text-white shadow-glow" : "rounded-bl-md border border-white/10 bg-white/[0.06] text-zinc-200"
                           }`}
                         >
@@ -356,15 +367,26 @@ export default function DiscussionDetail() {
               e.preventDefault();
               addComment();
             }}
-            className="flex gap-2"
+            className="flex items-end gap-2"
           >
-            <input
+            <textarea
+              ref={replyRef}
+              rows={1}
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
-              placeholder="Write a reply… (Enter to send)"
-              className="input flex-1"
+              onKeyDown={(e) => {
+                // laptop: Enter sends, Shift+Enter starts a new line. Phone: Enter is a new line, tap Send.
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !touchScreen) {
+                  e.preventDefault();
+                  addComment();
+                }
+              }}
+              placeholder={touchScreen ? "Write a reply…" : "Write a reply… (Enter to send, Shift+Enter for a new line)"}
+              className="input flex-1 resize-none overflow-y-auto leading-relaxed"
+              style={{ maxHeight: 180 }}
+              aria-label="Write a reply"
             />
-            <button type="submit" disabled={!commentText.trim() || sending} className="btn-primary">
+            <button type="submit" disabled={!commentText.trim() || sending} className="btn-primary self-end">
               <Send size={16} /> <span className="hidden sm:inline">Send</span>
             </button>
           </form>
