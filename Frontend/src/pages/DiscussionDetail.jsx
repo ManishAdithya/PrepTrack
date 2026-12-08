@@ -14,6 +14,7 @@ import { container, item } from "../components/ui/motion.js";
 import { timeAgo } from "../utils/ui.js";
 import AdminBadge, { AdminAvatar } from "../components/ui/AdminBadge.jsx";
 import Reactable from "../components/Reactions.jsx";
+import TypingIndicator from "../components/TypingIndicator.jsx";
 import { applyReaction } from "../utils/reactions.js";
 
 const QUICK_REPLIES = ["Thanks, this helps! 🙏", "Same doubt here 👀", "Can someone share notes?", "Let's form a study group!"];
@@ -40,6 +41,12 @@ export default function DiscussionDetail() {
 
   const bottomRef = useRef(null);
   const replyRef = useRef(null);
+  const listRef = useRef(null);
+  // who else is typing in this thread right now, e.g. [{ name: "Divya", byOwner: false }]
+  const [typing, setTyping] = useState([]);
+  const repliesKey = useRef(null); // the server's "replies" marker last time we looked
+  const lastTypingPing = useRef(0);
+  const stopTypingTimer = useRef(null);
   // on phones the keyboard's Enter adds a new line; on a laptop Enter sends
   const touchScreen = typeof window !== "undefined" && window.matchMedia?.("(hover: none) and (pointer: coarse)").matches;
 
@@ -55,6 +62,7 @@ export default function DiscussionDetail() {
     try {
       const { data } = await API.get(`/discussions/${id}`);
       setPost(data);
+      repliesKey.current = `${data.comments.length}-${data.comments.filter((c) => c.removed).length}`;
 
       setTimeout(() => {
         bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -70,10 +78,83 @@ export default function DiscussionDetail() {
     fetchPost();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Every few seconds while the thread is on screen: who is typing, and did new replies come in?
+  // Faster while someone is typing, slower when the thread is quiet, paused when the app is hidden.
+  useEffect(() => {
+    let alive = true;
+    let timer;
+    let quietSince = Date.now();
+    const tick = async () => {
+      if (!alive) return;
+      if (document.visibilityState === "visible") {
+        try {
+          const { data } = await API.get(`/discussions/${id}/live`);
+          if (!alive) return;
+          setTyping(data.typing || []);
+          if (data.typing?.length) quietSince = Date.now();
+          if (repliesKey.current && data.replies !== repliesKey.current) {
+            quietSince = Date.now();
+            const el = listRef.current;
+            const nearBottom = !el || el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+            const { data: fresh } = await API.get(`/discussions/${id}`);
+            if (!alive) return;
+            setPost(fresh);
+            repliesKey.current = data.replies;
+            if (nearBottom) setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 80);
+          }
+        } catch {
+          /* try again next time */
+        }
+      }
+      const wait = Date.now() - quietSince < 60_000 ? 2500 : 7000;
+      timer = setTimeout(tick, wait);
+    };
+    timer = setTimeout(tick, 1500);
+    const wake = () => document.visibilityState === "visible" && ((quietSince = Date.now()), clearTimeout(timer), tick());
+    document.addEventListener("visibilitychange", wake);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, [id]);
+
+  // keep the "is typing" bubble in view when it appears, if the reader is already at the bottom
+  useEffect(() => {
+    const el = listRef.current;
+    if (typing.length && el && el.scrollHeight - el.scrollTop - el.clientHeight < 160) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [typing.length]);
+
+  // Tell the others "I'm typing" (at most every 3 s), and "I stopped" after 5 s without a key or when sent
+  const sendTyping = (on) => API.post(`/discussions/${id}/typing`, { typing: on }).catch(() => {});
+  const stopTyping = () => {
+    clearTimeout(stopTypingTimer.current);
+    if (lastTypingPing.current) {
+      lastTypingPing.current = 0;
+      sendTyping(false);
+    }
+  };
+  const onReplyChange = (text) => {
+    setCommentText(text);
+    if (!text.trim()) return stopTyping();
+    if (Date.now() - lastTypingPing.current > 3000) {
+      lastTypingPing.current = Date.now();
+      sendTyping(true);
+    }
+    clearTimeout(stopTypingTimer.current);
+    stopTypingTimer.current = setTimeout(stopTyping, 5000);
+  };
+  // leaving the page counts as stopping
+  useEffect(() => () => stopTyping(), []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const addComment = async (text = commentText) => {
     if (!text.trim()) return;
 
     setSending(true);
+    clearTimeout(stopTypingTimer.current);
+    lastTypingPing.current = 0; // the server clears the typing mark when the reply arrives
     try {
       await API.post(`/discussions/${id}/comment`, { text });
       setCommentText("");
@@ -262,8 +343,8 @@ export default function DiscussionDetail() {
           </h2>
         </div>
 
-        <div className="max-h-[480px] space-y-5 overflow-y-auto px-6 py-5">
-          {post.comments.length === 0 ? (
+        <div ref={listRef} className="max-h-[480px] space-y-5 overflow-y-auto px-6 py-5">
+          {post.comments.length === 0 && !typing.length ? (
             <div className="py-10 text-center">
               <div className="text-4xl">💬</div>
               <p className="mt-2 text-zinc-400">No replies yet. Be the first to help out!</p>
@@ -350,6 +431,7 @@ export default function DiscussionDetail() {
               })}
             </AnimatePresence>
           )}
+          <TypingIndicator people={typing} />
           <div ref={bottomRef} />
         </div>
 
@@ -373,7 +455,8 @@ export default function DiscussionDetail() {
               ref={replyRef}
               rows={1}
               value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
+              onChange={(e) => onReplyChange(e.target.value)}
+              onBlur={stopTyping}
               onKeyDown={(e) => {
                 // laptop: Enter sends, Shift+Enter starts a new line. Phone: Enter is a new line, tap Send.
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !touchScreen) {

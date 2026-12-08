@@ -463,6 +463,11 @@ const routes = [
     Object.assign(d, { title: body.title, body: body.body || "", editedAt: new Date().toISOString() });
     return d;
   }],
+  ["get", /^\/discussions\/([^/]+)\/live$/, ([id]) => {
+    const d = db.discussions.find((x) => x._id === id);
+    return { typing: [], replies: d ? `${d.comments.length}-0` : "0-0" };
+  }],
+  ["post", /^\/discussions\/([^/]+)\/typing$/, () => ({})],
   ["post", /^\/discussions\/([^/]+)\/react$/, ([id], body, me) => {
     const d = db.discussions.find((x) => x._id === id);
     if (!d) throw new HttpError(404, "Discussion not found");

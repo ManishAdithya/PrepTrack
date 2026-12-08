@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Discussion, { isEmoji } from "../models/Discussion.js";
+import Typing from "../models/Typing.js";
 import { scopeOf, openClasses, inClasses } from "../config/community.js";
 import { pushTo, pushToClass, pushToUser } from "../utils/push.js";
 
@@ -144,6 +145,8 @@ export const addComment = async (req, res) => {
       return res.status(404).json({ message: "Discussion not found" });
     }
 
+    Typing.deleteOne({ discussionId: updated._id, userId: req.user.id }).catch(() => {});
+
     // tell whoever asked, unless they replied to their own thread
     if (updated.authorId && String(updated.authorId) !== String(req.user.id)) {
       await pushToUser(updated.authorId, {
@@ -250,6 +253,51 @@ export const deleteComment = async (req, res) => {
   } catch (err) {
     console.error("Delete Comment Error:", err);
     res.status(500).json({ message: "Error deleting comment" });
+  }
+};
+
+// ---- "is typing…" and new replies without a refresh ----
+// The thread page sends a typing signal every few seconds while someone types, and asks every few
+// seconds who is typing and whether new replies came in. (Vercel can't keep a live connection open,
+// so this is short, cheap checks instead.)
+const TYPING_FRESH_MS = 6000;
+
+// POST /api/discussions/:id/typing — { typing: true | false }
+export const setTyping = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Discussion not found" });
+    const discussion = await Discussion.exists({ _id: req.params.id, ...forumScope(req.user) });
+    if (!discussion) return res.status(404).json({ message: "Discussion not found" });
+    const key = { discussionId: req.params.id, userId: req.user.id };
+    if (req.body?.typing === false) await Typing.deleteOne(key);
+    else await Typing.updateOne(key, { $set: { name: authorName(req.user), byOwner: !!req.user.isOwner, at: new Date() } }, { upsert: true });
+    res.status(204).end();
+  } catch (err) {
+    console.error("Typing Error:", err);
+    res.status(500).json({ message: "Error" });
+  }
+};
+
+// GET /api/discussions/:id/live — who else is typing, and how many replies there are now
+export const getLive = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Discussion not found" });
+    const [d, typing] = await Promise.all([
+      Discussion.findOne({ _id: req.params.id, ...forumScope(req.user) }, { comments: { _id: 1, removed: 1 } }).lean(),
+      Typing.find({ discussionId: req.params.id, userId: { $ne: req.user.id }, at: { $gte: new Date(Date.now() - TYPING_FRESH_MS) } }, { name: 1, byOwner: 1, _id: 0 })
+        .sort({ _id: 1 }) // in the order they started typing, so names don't swap places every few seconds
+        .lean(),
+    ]);
+    if (!d) return res.status(404).json({ message: "Discussion not found" });
+    res.set("Cache-Control", "no-store");
+    res.json({
+      typing: typing.map((t) => ({ name: t.byOwner ? ADMIN_NAME : t.name, byOwner: !!t.byOwner })),
+      // changes when a reply is added or removed, so the page knows to reload the thread
+      replies: `${d.comments.length}-${d.comments.filter((c) => c.removed).length}`,
+    });
+  } catch (err) {
+    console.error("Live Error:", err);
+    res.status(500).json({ message: "Error" });
   }
 };
 

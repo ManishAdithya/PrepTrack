@@ -9,6 +9,8 @@ import {
   updateDiscussion,
   updateComment,
   react,
+  setTyping,
+  getLive,
 } from "../controllers/discussionController.js";
 import { authMiddleware } from "../middleware/authMiddleware.js";
 
@@ -28,6 +30,10 @@ router.post("/:id/comment", authMiddleware, addComment);
 
 // react to the question or a reply (WhatsApp-style)
 router.post("/:id/react", authMiddleware, react);
+
+// "is typing…" and new replies showing up without a refresh
+router.post("/:id/typing", authMiddleware, setTyping);
+router.get("/:id/live", authMiddleware, getLive);
 
 // Author or CR: delete a thread, or one reply
 // the author fixes their question or reply
