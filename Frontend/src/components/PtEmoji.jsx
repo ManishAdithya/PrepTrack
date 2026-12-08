@@ -126,7 +126,7 @@ export function PtEmojiButton({ onPick, className = "" }) {
               role="menu"
               aria-label="PrepTrack emojis"
             >
-              <div className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">PrepTrack emojis</div>
+              <div className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">Exclusive emojis</div>
               <PtEmojiGrid
                 onPick={(code) => {
                   setPos(null);

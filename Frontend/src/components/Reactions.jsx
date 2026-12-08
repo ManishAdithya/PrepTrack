@@ -161,7 +161,7 @@ export default function Reactable({ reactions = [], userId, onReact, align = "le
       >
         {more ? (
           <div className="max-h-72 overflow-y-auto p-2">
-            <div className="sticky top-0 z-10 bg-ink-800 px-1 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">PrepTrack</div>
+            <div className="sticky top-0 z-10 bg-ink-800 px-1 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">Exclusive emojis</div>
             <PtEmojiGrid onPick={pick} selected={mine} cols="grid-cols-6" size={30} />
             {EMOJI_GROUPS.map((g) => (
               <div key={g.name}>
