@@ -453,7 +453,7 @@ export default function DiscussionDetail() {
             }}
             className="flex items-end gap-2"
           >
-            <PtEmojiButton className="self-end" onPick={(code) => onReplyChange(insertAtCursor(replyRef.current, commentText, code))} />
+            <PtEmojiButton className="mb-1 self-end" onPick={(code) => onReplyChange(insertAtCursor(replyRef.current, commentText, code))} />
             <textarea
               ref={replyRef}
               rows={1}

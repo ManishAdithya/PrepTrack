@@ -74,7 +74,7 @@ export default function Feedback() {
           <div>
             <div className="flex items-end justify-between gap-2">
               <label className="label" htmlFor="fb-message">Your message</label>
-              <PtEmojiButton className="mb-1.5" onPick={(code) => setMessage(insertAtCursor(messageRef.current, message, code).slice(0, 2000))} />
+              <PtEmojiButton className="mb-1" onPick={(code) => setMessage(insertAtCursor(messageRef.current, message, code).slice(0, 2000))} />
             </div>
             <textarea
               ref={messageRef}

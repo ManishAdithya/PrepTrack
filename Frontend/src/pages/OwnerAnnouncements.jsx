@@ -82,7 +82,7 @@ export default function OwnerAnnouncements() {
             <div>
               <div className="flex items-end justify-between gap-2">
                 <label className="label" htmlFor="oa-title">Title</label>
-                <PtEmojiButton className="mb-1.5" onPick={(code) => setTitle(insertAtCursor(titleRef.current, title, code).slice(0, 100))} />
+                <PtEmojiButton className="mb-1" onPick={(code) => setTitle(insertAtCursor(titleRef.current, title, code).slice(0, 100))} />
               </div>
               <input
                 ref={titleRef}
@@ -97,7 +97,7 @@ export default function OwnerAnnouncements() {
             <div>
               <div className="flex items-end justify-between gap-2">
                 <label className="label" htmlFor="oa-message">Message</label>
-                <PtEmojiButton className="mb-1.5" onPick={(code) => setMessage(insertAtCursor(messageRef.current, message, code).slice(0, 1000))} />
+                <PtEmojiButton className="mb-1" onPick={(code) => setMessage(insertAtCursor(messageRef.current, message, code).slice(0, 1000))} />
               </div>
               <textarea
                 ref={messageRef}

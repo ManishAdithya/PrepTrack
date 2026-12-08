@@ -299,7 +299,7 @@ export default function Discussions() {
           <div>
             <div className="flex items-center justify-between gap-2">
               <label className="label">{isOwner ? "Title" : "Question or topic"}</label>
-              <PtEmojiButton className="mb-1.5" onPick={(code) => setNewTitle(insertAtCursor(titleRef.current, newTitle, code).slice(0, 200))} />
+              <PtEmojiButton className="mb-1" onPick={(code) => setNewTitle(insertAtCursor(titleRef.current, newTitle, code).slice(0, 200))} />
             </div>
             <textarea
               ref={titleRef}

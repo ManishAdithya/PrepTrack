@@ -242,15 +242,18 @@ export function onlyPtEmojis(text = "") {
   return parts.length > 0 && parts.length <= 3 && parts.every((p) => typeof p !== "string");
 }
 
-// Puts `code` into a textarea at the cursor (with spaces around it) and returns the new text
+// Puts `code` (a shortcode or a regular emoji) into a text box at the cursor and returns the new text
 export function insertAtCursor(el, value, code) {
   const start = el?.selectionStart ?? value.length;
   const end = el?.selectionEnd ?? value.length;
   const before = value.slice(0, start);
   const after = value.slice(end);
-  const pad = before && !/\s$/.test(before) ? " " : "";
-  const next = `${before}${pad}${code} ${after.replace(/^ /, "")}`;
-  const caret = before.length + pad.length + code.length + 1;
+  // our shortcodes need spaces around them to be read back; a regular emoji goes in as it is
+  const pt = code.startsWith(":pt-");
+  const pad = pt && before && !/\s$/.test(before) ? " " : "";
+  const tail = pt ? " " : "";
+  const next = `${before}${pad}${code}${tail}${pt ? after.replace(/^ /, "") : after}`;
+  const caret = before.length + pad.length + code.length + tail.length;
   requestAnimationFrame(() => {
     el?.focus();
     el?.setSelectionRange(caret, caret);

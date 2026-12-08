@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import { SmilePlus } from "lucide-react";
+import { EMOJI_GROUPS } from "../utils/reactions.js";
 import { PT_EMOJIS, ptEmoji, splitPtEmojis, onlyPtEmojis } from "../utils/ptEmojis.js";
 
 // One PrepTrack emoji as a picture. Copying the text keeps its shortcode (alt).
@@ -64,10 +66,12 @@ export function PtEmojiGrid({ onPick, selected, cols = "grid-cols-6", size = 34 
   );
 }
 
-// The button next to a text box that opens the PrepTrack emoji panel.
-// The panel floats over the page (a portal), so a modal or a scrolling box can't cut it off;
-// it opens above the button when there's room, otherwise below.
-const PANEL_W = 304;
+// The small smiley next to a text box. It opens one panel with the exclusive PrepTrack emojis
+// first and then the regular ones (the same set as the forum's reaction panel). The panel stays
+// open so several can be added; it floats over the page (a portal), so a modal or a scrolling box
+// can't cut it off, and opens above the button when there's room, otherwise below.
+const PANEL_W = 312;
+const PANEL_H = 340;
 export function PtEmojiButton({ onPick, className = "" }) {
   const [pos, setPos] = useState(null); // null = closed
   const btnRef = useRef(null);
@@ -78,10 +82,11 @@ export function PtEmojiButton({ onPick, className = "" }) {
     if (open) return setPos(null);
     const r = btnRef.current.getBoundingClientRect();
     const w = Math.min(PANEL_W, window.innerWidth - 16);
-    const h = 230;
-    const left = Math.min(Math.max(r.right - w, 8), window.innerWidth - w - 8);
-    const top = r.top - h - 8 >= 8 ? r.top - h - 8 : r.bottom + 8;
-    setPos({ top, left, w });
+    // a button on the left opens the panel to its right, one on the right opens it to its left
+    const fromLeft = r.left + r.width / 2 < window.innerWidth / 2;
+    const left = Math.min(Math.max(fromLeft ? r.left : r.right - w, 8), window.innerWidth - w - 8);
+    const top = r.top - PANEL_H - 8 >= 8 ? r.top - PANEL_H - 8 : Math.min(r.bottom + 8, window.innerHeight - PANEL_H - 8);
+    setPos({ top: Math.max(top, 8), left, w });
   };
 
   useEffect(() => {
@@ -105,12 +110,12 @@ export function PtEmojiButton({ onPick, className = "" }) {
         ref={btnRef}
         type="button"
         onClick={toggle}
-        className={`flex h-10 w-10 items-center justify-center rounded-xl border transition ${open ? "border-accent/50 bg-white/10" : "border-white/10 hover:border-accent/40 hover:bg-white/[0.06]"}`}
-        aria-label="PrepTrack emojis"
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${open ? "bg-white/10 text-white" : "text-zinc-400 hover:bg-white/10 hover:text-white"}`}
+        aria-label="Add an emoji"
         aria-expanded={open}
-        title="PrepTrack emojis"
+        title="Emojis"
       >
-        <PtEmojiImg emoji={PT_EMOJIS[0]} size={24} />
+        <SmilePlus size={18} />
       </button>
       {createPortal(
         <AnimatePresence>
@@ -122,17 +127,32 @@ export function PtEmojiButton({ onPick, className = "" }) {
               exit={{ opacity: 0, y: 6, scale: 0.95, transition: { duration: 0.1 } }}
               transition={{ type: "spring", stiffness: 500, damping: 30 }}
               style={{ position: "fixed", top: pos.top, left: pos.left, width: pos.w, zIndex: 200 }}
-              className="rounded-2xl border border-white/10 bg-ink-800 p-2 shadow-2xl shadow-black/60"
+              className="rounded-2xl border border-white/10 bg-ink-800 shadow-2xl shadow-black/60"
               role="menu"
-              aria-label="PrepTrack emojis"
+              aria-label="Emojis"
             >
-              <div className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">Exclusive emojis</div>
-              <PtEmojiGrid
-                onPick={(code) => {
-                  setPos(null);
-                  onPick(code);
-                }}
-              />
+              <div className="overflow-y-auto p-2" style={{ maxHeight: PANEL_H }}>
+                <div className="sticky top-0 z-10 bg-ink-800 px-1 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">Exclusive emojis</div>
+                <PtEmojiGrid onPick={onPick} size={30} />
+                {EMOJI_GROUPS.map((g) => (
+                  <div key={g.name}>
+                    <div className="sticky top-0 z-10 bg-ink-800 px-1 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{g.name}</div>
+                    <div className="grid grid-cols-8 gap-0.5">
+                      {g.emojis.map((e) => (
+                        <button
+                          key={e}
+                          type="button"
+                          onClick={() => onPick(e)}
+                          className="flex h-9 items-center justify-center rounded-lg text-[22px] leading-none transition hover:scale-125 hover:bg-white/10"
+                          aria-label={e}
+                        >
+                          {e}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>,
