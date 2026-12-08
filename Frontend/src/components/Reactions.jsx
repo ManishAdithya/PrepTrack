@@ -225,7 +225,7 @@ export default function Reactable({ reactions = [], userId, onReact, align = "le
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.5 }}
             transition={{ type: "spring", stiffness: 500, damping: 24 }}
-            className={`relative z-10 ${alwaysShow ? "mt-1" : `-mt-2 ${right ? "mr-11" : "ml-3"}`}`}
+            className={`relative z-10 ${alwaysShow ? "mt-1" : `-mt-2 ${right ? "mr-3" : "ml-3"}`}`}
           >
             <button
               ref={pillRef}
