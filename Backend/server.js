@@ -18,6 +18,7 @@ import feedbackRoutes from "./routes/feedbackRoutes.js";
 import pushRoutes from "./routes/pushRoutes.js";
 import cronRoutes from "./routes/cronRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
+import pyqLensRoutes from "./routes/pyqLensRoutes.js";
 import { requestMetrics } from "./utils/analytics/metrics.js";
 import { captureConsoleErrors, recordError } from "./utils/analytics/errors.js";
 
@@ -74,6 +75,7 @@ app.use("/api/feedback", feedbackRoutes);
 app.use("/api/push", pushRoutes);
 app.use("/api/cron", cronRoutes);
 app.use("/api/analytics", analyticsRoutes);
+app.use("/api/pyq-lens", pyqLensRoutes);
 
 // Anything a route didn't catch: log it (sanitised) and answer with a plain 500
 // eslint-disable-next-line no-unused-vars

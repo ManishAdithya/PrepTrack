@@ -18,6 +18,7 @@ import { isNew, materialTypes, shortDate, typeOf } from "../utils/ui.js";
 import { useRules } from "../utils/rules.js";
 import { SEMESTERS, currentSemester } from "../utils/exams.js";
 import { checkForNewVersion, isMissingFileError, reloadIntoNewVersion } from "../utils/freshBuild.js";
+import { trackPyqLens } from "../utils/pyqLens.js";
 
 const XP = { note: 10, ppt: 8, pyq: 15, other: 5 };
 const REPORT_REASONS = ["Wrong subject", "Unreadable / low quality", "Duplicate", "Copyrighted or paid material", "Inappropriate content"];
@@ -64,6 +65,8 @@ export default function Resources() {
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef(null);
+  // the form was opened by "Contribute PYQs" on the PYQ Lens card (counted for the owner analytics)
+  const fromPyqLens = useRef(false);
 
   const trusted = game.xp >= rules.trustedXp;
   // only some semesters take files (S6 by default); the rest take links only, to save storage
@@ -118,15 +121,19 @@ export default function Resources() {
   };
   const closeUpload = () => {
     setShowUpload(false);
+    fromPyqLens.current = false;
     if (params.get("upload")) setParams({}, { replace: true });
   };
-  // "/resources?upload=1&sem=6&subject=<id>" (from the dashboard) opens the form with that subject picked
+  // "/resources?upload=1&sem=6&subject=<id>" (from the dashboard) opens the form with that subject picked;
+  // "&type=pyq" picks the type too ("Contribute PYQs" on the PYQ Lens card adds "&src=pyq-lens")
   useEffect(() => {
     if (params.get("upload") !== "1") return;
     openUpload();
     const sem = Number(params.get("sem"));
     if (sem) setUpSem(sem);
     if (params.get("subject")) setUpSubject(params.get("subject"));
+    if (materialTypes[params.get("type")]) setType(params.get("type"));
+    if (params.get("src") === "pyq-lens") fromPyqLens.current = true;
   }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleUpload = async (e) => {
@@ -165,6 +172,7 @@ export default function Resources() {
         ({ data } = await API.post("/upload", formData, { headers: { "Content-Type": "multipart/form-data" } }));
       }
 
+      if (fromPyqLens.current && type === "pyq") trackPyqLens("contribute_upload");
       setMaterials((prev) => [data.material, ...prev]);
       setSubjects((prev) => prev.map((s) => (s._id === upSubject ? { ...s, uploads: (s.uploads || 0) + 1 } : s)));
       // show the student where it went

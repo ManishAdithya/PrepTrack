@@ -266,7 +266,80 @@ const ownerOnly = (me) => {
 };
 const query = (config) => new URLSearchParams((config.url || "").split("?")[1] || "");
 
+// PYQ Lens (same rules as Backend/utils/pyqLens.js). Starts empty: the owner's numbers only count
+// what is clicked in this demo session. localStorage "demo:pyqLaunchAt" (an ISO time) moves the
+// launch for trying the countdown → launching shortly → live transitions.
+const pyq = { released: false, teaserVisible: true, teaserRevealed: false, videoUrl: "", posterUrl: "", videoDisabled: false, releasedAt: null, history: [], events: [] };
+const PYQ_DEFAULT_VIDEO = "https://raw.githubusercontent.com/ManishAdithya/pyq-lens/main/demo/pyq-lens-demo.mp4";
+const PYQ_DEFAULT_POSTER = "/pyq-lens/poster.webp";
+const pyqLaunchAt = () => {
+  try {
+    const v = Date.parse(localStorage.getItem("demo:pyqLaunchAt"));
+    if (v) return v;
+  } catch {
+    /* no storage */
+  }
+  return Date.UTC(2027, 0, 24, 18, 30);
+};
+const pyqState = () => {
+  const launched = Date.now() >= pyqLaunchAt();
+  if (launched && pyq.released) return "live";
+  if (!pyq.teaserVisible) return "hidden";
+  if (launched) return "launching";
+  return pyq.teaserRevealed ? "teaser" : "hint";
+};
+const pyqVideo = () => (pyq.videoDisabled ? { src: null, poster: pyq.posterUrl || PYQ_DEFAULT_POSTER } : { src: pyq.videoUrl || PYQ_DEFAULT_VIDEO, poster: pyq.posterUrl || PYQ_DEFAULT_POSTER });
+const pyqOwnerView = () => {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const names = ["hint_impression", "teaser_impression", "video_play", "video_complete", "contribute_click", "contribute_upload", "launch_view"];
+  const events = names.map((e) => {
+    const rows = pyq.events.filter((x) => x.event === e);
+    return { event: e, total: rows.length, unique: new Set(rows.map((x) => x.userId)).size, today: rows.length };
+  });
+  const trend = Array.from({ length: 30 }, (_, i) => {
+    const day = new Date(Date.now() - (29 - i) * DAY).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const on = (e) => (day === today ? pyq.events.filter((x) => x.event === e) : []);
+    return { day, hintViewers: new Set(on("hint_impression").map((x) => x.userId)).size, viewers: new Set(on("teaser_impression").map((x) => x.userId)).size, impressions: on("teaser_impression").length, plays: on("video_play").length, contributeClicks: on("contribute_click").length };
+  });
+  const pyqs = db.materials.filter((m) => m.type === "pyq" && m.status !== "rejected");
+  return {
+    generatedAt: new Date().toISOString(),
+    launchAt: new Date(pyqLaunchAt()).toISOString(),
+    serverNow: new Date().toISOString(),
+    studentState: pyqState(),
+    config: { released: pyq.released, teaserVisible: pyq.teaserVisible, teaserRevealed: pyq.teaserRevealed, videoUrl: pyq.videoUrl, posterUrl: pyq.posterUrl, videoDisabled: pyq.videoDisabled, releasedAt: pyq.releasedAt, updatedAt: null, updatedBy: "" },
+    defaults: { videoUrl: PYQ_DEFAULT_VIDEO, posterUrl: PYQ_DEFAULT_POSTER },
+    video: pyqVideo(),
+    analytics: { events, reachedStudents: new Set(pyq.events.map((x) => x.userId)).size, firstDay: pyq.events.length ? today : null, trend },
+    contributions: { allTime: pyqs.length, byStatus: {}, sinceTeaser: pyq.events.length ? 0 : null, contributorsSinceTeaser: pyq.events.length ? 0 : null },
+    history: [...pyq.history].reverse(),
+  };
+};
+
 const routes = [
+  ["get", /^\/pyq-lens\/status$/, (_, __, me, config) => {
+    const preview = me.isOwner && ["hint", "teaser", "launching", "live"].includes(query(config).get("preview")) ? query(config).get("preview") : null;
+    const state = preview || pyqState();
+    return { state, preview: !!preview, launchAt: new Date(pyqLaunchAt()).toISOString(), serverNow: new Date().toISOString(), video: state === "live" ? pyqVideo() : null };
+  }],
+  ["post", /^\/pyq-lens\/events$/, (_, body, me) => {
+    if (!me.isOwner) pyq.events.push({ event: String(body.event || ""), userId: me._id, at: Date.now() });
+    return null;
+  }],
+  ["get", /^\/owner\/pyq-lens$/, (_, __, me) => (ownerOnly(me), pyqOwnerView())],
+  ["put", /^\/owner\/pyq-lens$/, (_, body, me) => {
+    ownerOnly(me);
+    const changes = {};
+    for (const k of ["released", "teaserVisible", "teaserRevealed", "videoDisabled", "videoUrl", "posterUrl"]) {
+      if (body[k] === undefined || body[k] === pyq[k]) continue;
+      if (k.endsWith("Url") && body[k] && !/^(https:\/\/|\/(?!\/))\S+$/.test(body[k])) throw new HttpError(400, `${k === "videoUrl" ? "Video" : "Poster"} must be an https:// address or a path on PrepTrack`);
+      changes[k] = [pyq[k], body[k]];
+      pyq[k] = body[k];
+    }
+    if (changes.released && pyq.released) pyq.releasedAt = new Date().toISOString();
+    if (Object.keys(changes).length) pyq.history.push({ at: new Date().toISOString(), by: me.name, changes });
+    return pyqOwnerView();
+  }],
   ["get", /^\/owner\/overview$/, (_, __, me) => (ownerOnly(me), ownerDemo.overview())],
   ["get", /^\/owner\/feedback$/, (_, __, me) => (ownerOnly(me), [])],
   ["get", /^\/owner\/analytics\/summary$/, (_, __, me, config) => (ownerOnly(me), ownerDemo.summary(query(config).get("range") || "7d"))],

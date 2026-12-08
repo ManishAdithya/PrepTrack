@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronRight, Upload, Megaphone, ArrowUpRight, BookOpen } from "lucide-react";
@@ -17,6 +17,11 @@ import { container, item } from "../components/ui/motion.js";
 import { greeting } from "../utils/gamification.js";
 import { isNew, shortDate, timeAgo, typeOf } from "../utils/ui.js";
 import { EmojiText } from "../components/PtEmoji.jsx";
+
+// PYQ Lens × PrepTrack: a small hint at the top, and the full card further down once the owner
+// reveals it. Their own chunks, fetched after the dashboard has rendered.
+const PyqLensHint = lazy(() => import("../components/pyqlens/PyqLensHint.jsx"));
+const PyqLensSection = lazy(() => import("../components/pyqlens/PyqLensSection.jsx"));
 
 // One number with a label; the whole cell is a link
 // `to` starting with # scrolls within the page (a plain anchor); anything else is an app route
@@ -112,6 +117,11 @@ export default function Dashboard() {
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
+      {/* ===== PYQ Lens × PrepTrack hint ("teaser reveal coming soon"; shown only while the server says so) ===== */}
+      <Suspense fallback={null}>
+        <PyqLensHint />
+      </Suspense>
+
       {/* ===== Greeting ===== */}
       <motion.div variants={item} className="flex items-end justify-between gap-3">
         <div className="min-w-0">
@@ -184,6 +194,11 @@ export default function Dashboard() {
           </>
         )}
       </Card>
+
+      {/* ===== PYQ Lens × PrepTrack (state decided by the server) ===== */}
+      <Suspense fallback={null}>
+        <PyqLensSection semester={sem} />
+      </Suspense>
 
       <div className="grid gap-6 lg:grid-cols-[1fr,320px]">
         <div className="min-w-0 space-y-6">

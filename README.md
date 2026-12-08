@@ -24,6 +24,7 @@ It is currently open to the EEE 2024 batch at Amrita (roll numbers `AM.EN.U4EEE2
 - **Leaderboard.** XP for approved uploads (PYQ +15, notes +10, slides +8, other +5). Anyone can hide their name from it.
 - **Display names.** After signing up, everyone sees a short welcome and picks the name classmates will see.
 - **Feedback.** Issues, ideas and comments go straight to the site owner.
+- **PYQ Lens × PrepTrack (coming 25 January 2027).** A small "teaser reveal coming soon" hint at the top of the dashboard; the owner can reveal a full teaser (live countdown, what to expect, a "Contribute PYQs" shortcut into the normal upload form). The owner releases it from the server; see [docs/PYQ_LENS.md](docs/PYQ_LENS.md), which also holds the Phase 2 plan.
 
 **For CRs** (up to 2 per class)
 
@@ -36,6 +37,7 @@ It is currently open to the EEE 2024 batch at Amrita (roll numbers `AM.EN.U4EEE2
 **For the owner**
 
 - A separate owner dashboard with site-wide totals and trends, a "needs attention" list, and the feedback inbox. Only the owner account can open it.
+- A **PYQ Lens** tab: release switch (takes effect only from the launch time), hint or full teaser, visibility, demo video settings, a preview of every state, and teaser analytics (unique students vs total events).
 
 **Notifications.** Students can turn on phone and laptop notifications (dashboard card or *account menu → Notifications*) for new exams, announcements, replies to their questions and their uploads going live, plus an evening reminder the day before each exam and one "new uploads today" summary. On iPhone this needs iOS 16.4+ and the app added to the Home Screen.
 
