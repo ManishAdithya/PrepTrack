@@ -222,7 +222,7 @@ export default function DiscussionDetail() {
               onChange={(e) => setEditing({ ...editing, body: e.target.value })}
               maxLength={2000}
               placeholder="Details (optional)"
-              className="input h-28 resize-none"
+              className="input h-44 resize-y text-[15px] leading-relaxed"
               aria-label="Details"
             />
             {editButtons}
@@ -279,7 +279,7 @@ export default function DiscussionDetail() {
                     className={`flex items-end gap-3 ${mine ? "flex-row-reverse" : ""}`}
                   >
                     {c.byOwner ? <AdminAvatar size={34} /> : <Avatar name={c.author} size={34} />}
-                    <div className={`max-w-[80%] ${mine ? "items-end text-right" : ""} flex flex-col`}>
+                    <div className={`${editingThis ? "w-full flex-1" : "max-w-[80%]"} ${mine ? "items-end text-right" : ""} flex flex-col`}>
                       <div className="mb-1 text-xs text-zinc-400">
                         {c.byOwner ? (
                           <>
@@ -311,12 +311,12 @@ export default function DiscussionDetail() {
                         )}
                       </div>
                       {editingThis ? (
-                        <div className="w-full min-w-[16rem] sm:min-w-[24rem]">
+                        <div className="w-full">
                           <textarea
                             value={editing.text}
                             onChange={(e) => setEditing({ ...editing, text: e.target.value })}
                             maxLength={2000}
-                            className="input h-24 resize-none text-left"
+                            className="input h-40 resize-y text-left text-[15px] leading-relaxed"
                             aria-label="Edit your reply"
                             autoFocus
                           />
