@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Activity, AlertTriangle, AlertOctagon, BookOpen, CalendarRange, GraduationCap, HeartPulse, Info, LayoutDashboard, RefreshCw, Repeat, ScanSearch, ShieldCheck, Smartphone, Users } from "lucide-react";
+import { Activity, AlertTriangle, AlertOctagon, BookOpen, CalendarRange, GraduationCap, HeartPulse, Info, LayoutDashboard, PlugZap, RefreshCw, Repeat, ScanSearch, ShieldCheck, Smartphone, Users } from "lucide-react";
 import API from "../api";
 import FeedbackInbox from "../components/FeedbackInbox.jsx";
 import Segmented from "../components/ui/Segmented.jsx";
@@ -16,6 +16,7 @@ import AdoptionTab from "../components/owner/AdoptionTab.jsx";
 import RetentionTab from "../components/owner/RetentionTab.jsx";
 import HealthTab from "../components/owner/HealthTab.jsx";
 import PyqLensTab from "../components/owner/PyqLensTab.jsx";
+import ReportingTab from "../components/owner/ReportingTab.jsx";
 
 // what was uploaded: a shared link or a file of some kind
 const KINDS = [
@@ -370,6 +371,7 @@ const TABS = [
   { value: "retention", label: "Retention", icon: Repeat },
   { value: "health", label: "Technical health", icon: HeartPulse },
   { value: "pyq-lens", label: "PYQ Lens", icon: ScanSearch },
+  { value: "integration", label: "External analytics", icon: PlugZap },
 ];
 // tabs whose numbers follow the date range (the others keep their own labelled windows)
 const RANGED = new Set(["overview", "adoption", "retention", "health"]);
@@ -808,6 +810,7 @@ export default function OwnerDashboard() {
             {tab === "retention" && <RetentionTab range={range} />}
             {tab === "health" && <HealthTab range={range} overview={d} />}
             {tab === "pyq-lens" && <PyqLensTab />}
+            {tab === "integration" && <ReportingTab />}
           </div>
         )}
     </>

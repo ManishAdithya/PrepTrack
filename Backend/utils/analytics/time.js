@@ -64,6 +64,33 @@ export function rangeOf(key, now = new Date()) {
   };
 }
 
+// A window of whole India-time days, startDay..endDay (both included), shaped like rangeOf's result
+// (key "custom"). It ends at `now` when endDay is today. The previous window is the same number of
+// days just before it.
+export function rangeFor(startDay, endDay, now = new Date()) {
+  const today = istDay(now);
+  const days = daysBetween(startDay, endDay) + 1;
+  const start = istStart(startDay);
+  const end = endDay >= today ? now : new Date(+istStart(addDays(endDay, 1)) - 1);
+  const prevStartDay = addDays(startDay, -days);
+  return {
+    key: "custom",
+    startDay,
+    endDay,
+    start,
+    end,
+    days,
+    prev: { startDay: prevStartDay, endDay: addDays(startDay, -1), start: istStart(prevStartDay), end: start },
+  };
+}
+
+// "2026-12-01" when `s` is a real calendar date written as YYYY-MM-DD, otherwise null
+export function parseDay(s) {
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const t = Date.parse(`${s}T00:00:00Z`);
+  return Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== s ? null : s;
+}
+
 // { value, previous, change } with change in % (null when there is nothing to compare with)
 export function compare(value, previous) {
   if (previous === null || previous === undefined) return { value, previous: null, change: null };

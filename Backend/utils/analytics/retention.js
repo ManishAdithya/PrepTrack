@@ -114,6 +114,8 @@ export function cohortTable(students, today, { groupBy = "week", field = "days",
       eligible: results.length,
       exact: pct(exact, results.length),
       rolling: pct(rolling, results.length),
+      returnedExact: exact,
+      returnedRolling: rolling,
       partial: !!evidenceSince && results.some((r) => r.target < evidenceSince),
     };
   }

@@ -316,7 +316,77 @@ const pyqOwnerView = () => {
   };
 };
 
+// External Analytics Integration (owner dashboard). Demo only: tokens are random strings made in the
+// browser, nothing is stored and no real report endpoint exists in the demo.
+const rep = { creds: [], logs: [], snaps: [] };
+const repToken = () => "ptr_" + Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"[b % 64]).join("").slice(0, 43);
+const repCred = (c) => ({ ...c, state: c.revokedAt ? "revoked" : c.expiresAt && Date.parse(c.expiresAt) <= Date.now() ? "expired" : "active" });
+const repIssue = (name, days) => {
+  const token = repToken();
+  const c = { id: `cred${rep.creds.length + 1}`, name: name || "External assistant", prefix: token.slice(0, 10), createdAt: new Date().toISOString(), expiresAt: days ? new Date(Date.now() + days * DAY).toISOString() : null, revokedAt: null, revokedReason: "", lastUsedAt: null, useCount: 0 };
+  rep.creds.unshift(c);
+  return { token, credential: repCred(c) };
+};
+const repView = () => {
+  const now = new Date();
+  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 16));
+  if (next <= now) next.setUTCDate(next.getUTCDate() + 1);
+  const active = rep.creds.map(repCred).filter((c) => c.state === "active");
+  const last = rep.snaps[0] || null;
+  return {
+    generatedAt: now.toISOString(),
+    status: active.length ? "ready" : "no_credential",
+    endpoint: `${location.origin}/api/analytics/owner-report`,
+    mcpEndpoint: `${location.origin}/api/analytics/owner-report/mcp`,
+    credentials: rep.creds.map(repCred),
+    maxActiveCredentials: 3,
+    limits: { perHour: 120, perMinute: 20, failuresPer15Min: 20 },
+    lastExternalRequest: null,
+    snapshots: {
+      count: rep.snaps.length,
+      byStatus: rep.snaps.length ? { provisional: rep.snaps.length } : {},
+      last,
+      lastWithReport: last,
+      next: { earliest: next.toISOString(), latest: new Date(+next + 3599000).toISOString(), schedule: "0 16 * * *", note: "Vercel starts it between 16:00 and 16:59 UTC, i.e. between 9:30 and 10:29 PM India time (Hobby cron precision is one hour)." },
+      cronSecretSet: true,
+    },
+    vercel: { configured: false, note: "Not configured: set WEB_ANALYTICS_TOKEN and WEB_ANALYTICS_PROJECT_ID on the server." },
+    accessLog: rep.logs,
+  };
+};
+
 const routes = [
+  ["get", /^\/owner\/reporting$/, (_, __, me) => (ownerOnly(me), repView())],
+  ["post", /^\/owner\/reporting\/credentials$/, (_, body, me) => {
+    ownerOnly(me);
+    if (rep.creds.map(repCred).filter((c) => c.state === "active").length >= 3) throw new HttpError(400, "At most 3 active credentials. Revoke one first.");
+    return repIssue(String(body.name || "").trim(), Number(body.expiresInDays) || null);
+  }],
+  ["post", /^\/owner\/reporting\/credentials\/([^/]+)\/rotate$/, ([id], __, me) => {
+    ownerOnly(me);
+    const old = rep.creds.find((c) => c.id === id && !c.revokedAt);
+    if (!old) throw new HttpError(404, "Credential not found or already revoked");
+    const out = repIssue(old.name, old.expiresAt ? 90 : null);
+    Object.assign(old, { revokedAt: new Date().toISOString(), revokedReason: "rotated" });
+    return { ...out, replaced: old.prefix };
+  }],
+  ["delete", /^\/owner\/reporting\/credentials\/([^/]+)$/, ([id], __, me) => {
+    ownerOnly(me);
+    const c = rep.creds.find((x) => x.id === id && !x.revokedAt);
+    if (!c) throw new HttpError(404, "Credential not found or already revoked");
+    Object.assign(c, { revokedAt: new Date().toISOString(), revokedReason: "revoked" });
+    return { credential: repCred(c) };
+  }],
+  ["post", /^\/owner\/reporting\/snapshot$/, (_, __, me) => {
+    ownerOnly(me);
+    const day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    rep.snaps = rep.snaps.filter((s) => s.day !== day);
+    rep.snaps.unshift({ day, status: "provisional", source: "manual", generatedAt: new Date().toISOString(), finalizedAt: null, lastError: "", attempts: 1 });
+    return { finalize: { finalized: [] }, snapshot: { day, status: "provisional" } };
+  }],
+  ["post", /^\/owner\/reporting\/backfill$/, (_, __, me) => (ownerOnly(me), { created: 0, days: 0 })],
+  ["get", /^\/owner\/reporting\/report\.json$/, (_, __, me, config) => (ownerOnly(me), { schema_version: "1.0.0", metadata: { note: "Demo mode: the real report is built by the server.", period: query(config).get("period") || "7d", window: { end_day: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) } } })],
+  ["get", /^\/owner\/reporting\/history\.csv$/, (_, __, me) => (ownerOnly(me), "day,snapshot_status")],
   ["get", /^\/pyq-lens\/status$/, (_, __, me, config) => {
     const preview = me.isOwner && ["hint", "teaser", "launching", "live"].includes(query(config).get("preview")) ? query(config).get("preview") : null;
     const state = preview || pyqState();

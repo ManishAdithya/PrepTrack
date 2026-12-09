@@ -12,7 +12,10 @@
       "entrypoint": "server.js"
     }
   },
-  "crons": [{ "path": "/api/cron/daily", "schedule": "30 12 * * *" }],
+  "crons": [
+    { "path": "/api/cron/daily", "schedule": "30 12 * * *" },
+    { "path": "/api/cron/snapshot", "schedule": "0 16 * * *" }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "api" } },
     { "source": "/(.*)", "destination": { "service": "web" } }

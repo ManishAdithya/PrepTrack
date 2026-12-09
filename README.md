@@ -38,6 +38,7 @@ It is currently open to the EEE 2024 batch at Amrita (roll numbers `AM.EN.U4EEE2
 
 - A separate owner dashboard with site-wide totals and trends, a "needs attention" list, and the feedback inbox. Only the owner account can open it.
 - A **PYQ Lens** tab: release switch (takes effect only from the launch time), hint or full teaser, visibility, demo video settings, a preview of every state, and teaser analytics (unique students vs total events).
+- An **External analytics** tab: read-only tokens for an assistant to fetch the dashboard's numbers as JSON (`/api/analytics/owner-report`, plus a read-only MCP endpoint), nightly snapshots that keep the history, and an access log; see [docs/OWNER_REPORT.md](docs/OWNER_REPORT.md).
 
 **Notifications.** Students can turn on phone and laptop notifications (dashboard card or *account menu → Notifications*) for new exams, announcements, replies to their questions and their uploads going live, plus an evening reminder the day before each exam and one "new uploads today" summary. On iPhone this needs iOS 16.4+ and the app added to the Home Screen.
 

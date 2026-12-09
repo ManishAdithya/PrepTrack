@@ -19,6 +19,7 @@ import pushRoutes from "./routes/pushRoutes.js";
 import cronRoutes from "./routes/cronRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
 import pyqLensRoutes from "./routes/pyqLensRoutes.js";
+import ownerReportRoutes from "./routes/ownerReportRoutes.js";
 import { requestMetrics } from "./utils/analytics/metrics.js";
 import { captureConsoleErrors, recordError } from "./utils/analytics/errors.js";
 
@@ -74,6 +75,8 @@ app.use("/api/subjects", subjectRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/push", pushRoutes);
 app.use("/api/cron", cronRoutes);
+// read-only owner report for an authorised external assistant (reporting token, not a sign-in)
+app.use("/api/analytics/owner-report", ownerReportRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/pyq-lens", pyqLensRoutes);
 

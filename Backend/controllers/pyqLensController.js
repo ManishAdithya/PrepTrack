@@ -100,7 +100,7 @@ const configOf = (flag) => ({
   updatedBy: flag?.updatedBy || "",
 });
 
-async function teaserAnalytics(now) {
+export async function teaserAnalytics(now) {
   const today = istDay(now);
   const from30 = addDays(today, -29);
   const [byEvent, anyUnique, daily, firstRow] = await Promise.all([
@@ -145,7 +145,7 @@ async function teaserAnalytics(now) {
 }
 
 // Real PYQ uploads (the existing Resources flow), not counting owner accounts or rejected uploads
-async function contributions(sinceDay) {
+export async function contributions(sinceDay) {
   const owners = await User.find({ isOwner: true }).select("_id").lean();
   const base = { type: "pyq", status: { $ne: "rejected" }, uploaderId: { $nin: owners.map((o) => o._id) } };
   const since = sinceDay ? new Date(Date.parse(`${sinceDay}T00:00:00Z`) - 330 * 60000) : null;

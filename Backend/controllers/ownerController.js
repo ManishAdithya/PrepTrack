@@ -79,9 +79,10 @@ const tally = (rows, key) => {
 };
 const shown = (u) => (u ? u.displayName || u.name || "Student" : "Removed student");
 
-export const getOverview = async (req, res) => {
-  try {
-    const now = new Date();
+// Everything the owner overview shows. Also used by the external owner report (utils/reporting),
+// which keeps only the aggregate numbers (never the roster, names or sign-in log).
+export async function buildOverview(now = new Date()) {
+  {
     const classes = openClasses();
     const scope = inClasses(classes);
     // the owner runs the app over the class, so they are never counted as a member of it
@@ -391,7 +392,7 @@ export const getOverview = async (req, res) => {
     const emptySubjects = semesterRows.flatMap((s) => s.subjects).filter((s) => s.total === 0).length;
     if (subjects.length && emptySubjects) attention.push({ level: "warning", text: `${emptySubjects} subject${emptySubjects > 1 ? "s have" : " has"} no uploads yet.` });
 
-    res.json({
+    return {
       generatedAt: now,
       classes: classes.map((c) => `${c.branch} ${c.batch}`),
       users: {
@@ -457,7 +458,13 @@ export const getOverview = async (req, res) => {
       feedback: { new: feedbackNew, total: feedback.length, byKind: fbKinds, byStatus: fbStatus },
       subjects: subjects.length,
       attention,
-    });
+    };
+  }
+}
+
+export const getOverview = async (req, res) => {
+  try {
+    res.json(await buildOverview());
   } catch (err) {
     console.error("Owner Overview Error:", err);
     res.status(500).json({ message: "Error building the overview" });

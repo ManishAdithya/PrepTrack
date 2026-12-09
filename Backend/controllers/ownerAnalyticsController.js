@@ -94,10 +94,13 @@ const meta = (r) => ({
 
 // ---------------------------------------------------------------------------------------------
 // GET /api/owner/analytics/summary?range= — headline numbers with previous-period comparisons
-export const getSummary = async (req, res) => {
-  try {
-    await ensureBackfill();
-    const r = rangeOf(req.query.range);
+// The data functions below take a reporting window (utils/analytics/time.js rangeOf / rangeFor) and
+// return plain objects; the owner dashboard routes and the external owner report (utils/reporting)
+// both use them, so the two always agree. `readOnly` (the external report) skips the one-time
+// backfill, the forced metrics flush and saving a health-check row.
+export async function summaryData(r, { readOnly = false } = {}) {
+  {
+    if (!readOnly) await ensureBackfill();
     const scope = inClasses(openClasses());
     const students = await loadStudents();
     const ids = students.map((s) => new mongoose.Types.ObjectId(s.id));
@@ -123,7 +126,7 @@ export const getSummary = async (req, res) => {
     const uploadDates = materials.map((m) => m.createdAt);
     const feedbackDates = feedback.map((f) => f.createdAt);
 
-    res.json({
+    return {
       ...meta(r),
       targetClassSize: targetClassSize(),
       baseline: HISTORY.baseline,
@@ -142,7 +145,13 @@ export const getSummary = async (req, res) => {
       pwaStudents: new Set(devices.map((d) => String(d.userId))).size,
       pushStudents: new Set(subs.filter(isActiveSub).map((s) => String(s.userId))).size,
       trend: R.dailyTrend(students, chartDays(r)[0], today),
-    });
+    };
+  }
+}
+
+export const getSummary = async (req, res) => {
+  try {
+    res.json(await summaryData(rangeOf(req.query.range)));
   } catch (err) {
     fail(res, "summary")(err);
   }
@@ -150,10 +159,9 @@ export const getSummary = async (req, res) => {
 
 // ---------------------------------------------------------------------------------------------
 // GET /api/owner/analytics/adoption?range= — PWA installations and push notifications
-export const getAdoption = async (req, res) => {
-  try {
-    await ensureBackfill();
-    const r = rangeOf(req.query.range);
+export async function adoptionData(r, { readOnly = false } = {}) {
+  {
+    if (!readOnly) await ensureBackfill();
     const now = new Date();
     const today = istDay(now);
     const week = rangeOf("7d", now);
@@ -300,7 +308,13 @@ export const getAdoption = async (req, res) => {
       trackingSince: firstDispatch?.at || null,
     };
 
-    res.json({ ...meta(r), registered, targetClassSize: classSize, pwa, push });
+    return { ...meta(r), registered, targetClassSize: classSize, pwa, push };
+  }
+}
+
+export const getAdoption = async (req, res) => {
+  try {
+    res.json(await adoptionData(rangeOf(req.query.range)));
   } catch (err) {
     fail(res, "adoption")(err);
   }
@@ -308,11 +322,10 @@ export const getAdoption = async (req, res) => {
 
 // ---------------------------------------------------------------------------------------------
 // GET /api/owner/analytics/retention?range=&cohort=week|day
-export const getRetention = async (req, res) => {
-  try {
-    const backfill = await ensureBackfill();
-    const r = rangeOf(req.query.range);
-    const groupBy = req.query.cohort === "day" ? "day" : "week";
+export async function retentionData(r, { cohort = "week", readOnly = false } = {}) {
+  {
+    const backfill = readOnly ? await AnalyticsMeta.findOne({ key: "backfill" }).lean() : await ensureBackfill();
+    const groupBy = cohort === "day" ? "day" : "week";
     const today = istDay();
     const students = await loadStudents();
     const first = await Activity.findOne({}, { day: 1 }).sort({ day: 1 }).lean();
@@ -326,7 +339,7 @@ export const getRetention = async (req, res) => {
     const cmp = (k) => compare(cur[k], prev ? prev[k] : null);
     const days = chartDays(r);
 
-    res.json({
+    return {
       ...meta(r),
       definitions: {
         active: "Seen on PrepTrack that day: opened the app while signed in, signed in, or did any action (India time).",
@@ -365,7 +378,13 @@ export const getRetention = async (req, res) => {
         crWorkInRange: crRows.reduce((t, a) => t + (a.actions?.moderate || 0), 0),
         activeInRange: R.activeCount(crs, r.startDay, r.endDay),
       },
-    });
+    };
+  }
+}
+
+export const getRetention = async (req, res) => {
+  try {
+    res.json(await retentionData(rangeOf(req.query.range), { cohort: req.query.cohort }));
   } catch (err) {
     fail(res, "retention")(err);
   }
@@ -373,7 +392,7 @@ export const getRetention = async (req, res) => {
 
 // ---------------------------------------------------------------------------------------------
 // Technical health
-function summarizeBuckets(rows) {
+export function summarizeBuckets(rows) {
   let hist = new Array(LATENCY_BOUNDS.length + 1).fill(0);
   const t = { count: 0, s2xx: 0, s4xx: 0, s5xx: 0, s401: 0, s403: 0, s404: 0, s429: 0, totalMs: 0, maxMs: 0, dbConnectErrors: 0 };
   for (const b of rows) {
@@ -405,11 +424,11 @@ function summarizeBuckets(rows) {
 }
 
 // hourly UTC buckets are assigned to the India-time day (or hour) of their midpoint
-const bucketDay = (b) => istDay(new Date(+b.hour + 30 * 60000));
+export const bucketDay = (b) => istDay(new Date(+b.hour + 30 * 60000));
 
 const MODELS = { users: User, materials: Material, discussions: Discussion, subjects: Subject, announcements: Notification, feedback: Feedback, activity: Activity, pushSubscriptions: PushSubscription, securityLogs: SecurityLog };
 
-export async function runHealthCheck(source) {
+export async function runHealthCheck(source, { save = true } = {}) {
   const at = new Date();
   let dbOk = false;
   let dbLatencyMs = null;
@@ -426,7 +445,7 @@ export async function runHealthCheck(source) {
     console.warn("Health check: database ping failed:", err.message);
   }
   const doc = { at, source, ok: dbOk, dbOk, dbLatencyMs, pushConfigured: pushEnabled(), note };
-  if (dbOk) await HealthCheck.create(doc).catch(() => {});
+  if (dbOk && save) await HealthCheck.create(doc).catch(() => {});
   return doc;
 }
 
@@ -452,10 +471,9 @@ export async function rollupHealthDays(daysBack = 3) {
 }
 
 // GET /api/owner/analytics/health?range=
-export const getHealth = async (req, res) => {
-  try {
-    await flushMetrics({ force: true });
-    const r = rangeOf(req.query.range);
+export async function healthData(r, { readOnly = false } = {}) {
+  {
+    if (!readOnly) await flushMetrics({ force: true });
     const now = new Date();
     const th = healthThresholds();
     const fromAll = r.prev?.start || r.start;
@@ -470,7 +488,7 @@ export const getHealth = async (req, res) => {
       PushDispatch.find({ at: { $gte: fromAll } }).lean(),
       HealthCheck.findOne({ source: "cron" }).sort({ at: -1 }).lean(),
       AnalyticsDevice.countDocuments({ lastSeenAt: { $gte: r.start }, legacy: { $ne: true } }),
-      runHealthCheck("dashboard"),
+      runHealthCheck("dashboard", { save: !readOnly }),
       mongoose.connection.db.stats().catch(() => null),
       Promise.all(Object.entries(MODELS).map(([k, M]) => M.estimatedDocumentCount().then((n) => [k, n]).catch(() => [k, null]))),
     ]);
@@ -479,8 +497,9 @@ export const getHealth = async (req, res) => {
     const prevB = r.prev ? buckets.filter((b) => b.hour >= new Date(+r.prev.start - 30 * 60000) && b.hour < new Date(+r.prev.end - 30 * 60000)) : null;
     const app = summarizeBuckets(curB);
     // The API status judges what students experience: owner-only endpoints (heavy dashboard
-    // aggregations used by one person) are counted in the totals but left out of the status.
-    const isOwnerRoute = (b) => / \/api\/owner(\/|$)/.test(b.route);
+    // aggregations used by one person) are counted in the totals but left out of the status,
+    // and so are the external owner report's requests (/api/analytics/owner-report).
+    const isOwnerRoute = (b) => / \/api\/(owner|analytics\/owner-report)(\/|$)/.test(b.route);
     const studentApp = summarizeBuckets(curB.filter((b) => !isOwnerRoute(b)));
     const appPrev = prevB ? summarizeBuckets(prevB) : null;
 
@@ -562,7 +581,7 @@ export const getHealth = async (req, res) => {
       { key: "cron", label: "Scheduled check", status: cronStatus, reason: lastCron ? `Last run ${lastCron.at.toISOString()}` : "No scheduled check has run yet" },
     ];
 
-    res.json({
+    return {
       ...meta(r),
       overall: overallStatus(components),
       components,
@@ -609,7 +628,13 @@ export const getHealth = async (req, res) => {
         dispatches: dCur.length,
         attempted,
       },
-    });
+    };
+  }
+}
+
+export const getHealth = async (req, res) => {
+  try {
+    res.json(await healthData(rangeOf(req.query.range)));
   } catch (err) {
     fail(res, "health")(err);
   }
