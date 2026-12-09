@@ -124,7 +124,7 @@ export function openApiSpec(origin = "https://<your-preptrack-domain>") {
             technical_health: section("Requests, errors, latency percentiles, database, sign-in security, scheduled checks."),
             intelligence: { type: "object", description: "PYQ Lens release state and teaser metrics; analysis metrics are unavailable until it launches.", additionalProperties: true },
             vercel_analytics: { type: "object", description: "Vercel Web Analytics via Vercel's official API, or { status: unavailable, reason }.", additionalProperties: true },
-            historical_comparison: { type: "object", description: "Today vs yesterday and vs a week ago, 7-day averages, the manual 30 Nov 2026 baseline.", additionalProperties: true },
+            historical_comparison: { type: "object", description: "The report's day (today, or the last day of a past window; see `day`) vs the day before and a week before, 7-day averages, the manual 30 Nov 2026 baseline.", additionalProperties: true },
             data_quality: { type: "object", additionalProperties: true },
           },
           additionalProperties: true,

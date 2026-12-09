@@ -237,7 +237,21 @@ test("dates: IST boundaries, invalid and future dates, conflicting parameters", 
   const custom = await R(`?from=${time.addDays(time.istDay(), -2)}&to=${time.istDay()}`);
   assert.equal(custom.status, 200);
   assert.equal(custom.body.metadata.window.days, 3);
-  assert.equal((await R(`?date=${time.istDay()}`)).body.metadata.period, "today");
+  const todayRep = await R(`?date=${time.istDay()}`);
+  assert.equal(todayRep.body.metadata.period, "today");
+  assert.equal(todayRep.body.historical_comparison.day, time.istDay());
+  // a past date compares that day (not today) with the day before and a week before
+  const pastDay = time.addDays(time.istDay(), -5);
+  const pastRep = await R(`?date=${pastDay}`);
+  const hc = pastRep.body.historical_comparison;
+  assert.equal(hc.day, pastDay);
+  assert.deepEqual(hc.compared_with, { previous_day: time.addDays(pastDay, -1), same_day_last_week: time.addDays(pastDay, -7) });
+  assert.deepEqual(hc.moving_average_7d.window, { start_day: time.addDays(pastDay, -7), end_day: time.addDays(pastDay, -1) });
+  assert.equal(hc.history.at(-1).day, pastDay);
+  assert.ok(!hc.note.startsWith("Today"));
+  // a past custom window compares its last day
+  const pastTo = time.addDays(time.istDay(), -3);
+  assert.equal((await R(`?from=${time.addDays(pastTo, -2)}&to=${pastTo}`)).body.historical_comparison.day, pastTo);
 });
 
 test("percentages never divide by zero; rates change in percentage points", () => {

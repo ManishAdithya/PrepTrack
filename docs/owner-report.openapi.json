@@ -843,7 +843,7 @@
           },
           "historical_comparison": {
             "type": "object",
-            "description": "Today vs yesterday and vs a week ago, 7-day averages, the manual 30 Nov 2026 baseline.",
+            "description": "The report's day (today, or the last day of a past window; see `day`) vs the day before and a week before, 7-day averages, the manual 30 Nov 2026 baseline.",
             "additionalProperties": true
           },
           "data_quality": {

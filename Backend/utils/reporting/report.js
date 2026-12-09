@@ -231,9 +231,11 @@ const overallRetention = (overall) =>
     })
   );
 
-// Day-to-day comparisons from day facts (today vs yesterday and vs a week ago, 7-day averages,
-// and the manual baseline)
-function historicalComparison(facts, { today, registered, adoptionPct, subjects, uploadsTotal, dau, wau }) {
+// Day-to-day comparisons from day facts (the report's day vs the day before and vs a week before,
+// 7-day averages, and the manual baseline). `today` is the comparison day: today's India date, or
+// the window's last day when the report covers a past window. Keys keep their "today_" names for
+// schema compatibility; `day` says which day they describe.
+function historicalComparison(facts, { today, isToday = true, registered, adoptionPct, subjects, uploadsTotal, dau, wau }) {
   const byDay = new Map(facts.map((f) => [f.day, f]));
   const t = byDay.get(today);
   const y = byDay.get(addDays(today, -1));
@@ -251,7 +253,11 @@ function historicalComparison(facts, { today, registered, adoptionPct, subjects,
   const b = REFERENCE_BASELINE;
   return {
     status: "available",
-    note: "Today's figures cover the day so far (India time); yesterday and earlier are full days.",
+    day: today,
+    compared_with: { previous_day: addDays(today, -1), same_day_last_week: addDays(today, -7) },
+    note: isToday
+      ? "Today's figures cover the day so far (India time); yesterday and earlier are full days."
+      : `This report covers a past window, so the comparisons describe its last day, ${today} (a full India-time day), against the day before and the same weekday a week earlier. The manual baseline comparison uses current totals.`,
     today_vs_yesterday: versus(y),
     today_vs_same_day_last_week: versus(w),
     moving_average_7d: { window: { start_day: addDays(today, -7), end_day: addDays(today, -1) }, values: avg, status: complete.length === 7 ? "available" : "insufficient_data" },
@@ -275,7 +281,9 @@ export async function buildOwnerReport({ r, label = r.key, now = new Date(), com
   const t0 = Date.now();
   const today = istDay(now);
   const ro = { readOnly: true };
-  const factsFrom = addDays(today, -14);
+  // the day the day-to-day comparisons describe: today, or the last day of a past window
+  const compareDay = r.endDay && r.endDay < today ? r.endDay : today;
+  const factsFrom = addDays(compareDay, -14);
   const [ov, sm, ad, rt, rtDay, hl, x, facts, flag, teaser, vercel] = await Promise.all([
     buildOverview(now),
     summaryData(r, ro),
@@ -284,7 +292,7 @@ export async function buildOwnerReport({ r, label = r.key, now = new Date(), com
     retentionData(r, { ...ro, cohort: "day" }),
     healthData(r, ro),
     extras(r, now),
-    dayFactsRange(factsFrom, today, { now }),
+    dayFactsRange(factsFrom, compareDay, { now }),
     FeatureFlag.findOne({ key: FEATURE_KEY }).lean(),
     teaserAnalytics(now),
     vercelAnalytics({ now }),
@@ -679,7 +687,8 @@ export async function buildOwnerReport({ r, label = r.key, now = new Date(), com
     vercel_analytics: vercel,
 
     historical_comparison: historicalComparison(facts.days, {
-      today,
+      today: compareDay,
+      isToday: compareDay === today,
       registered,
       adoptionPct: sm.registered.ofClassPct,
       subjects: allSubjects.length,

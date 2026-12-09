@@ -168,9 +168,13 @@ metrics after 90).
   "retention": { "overall": { "day_1": { "status": "insufficient_data", "exact_pct": null, "rolling_pct": null, "numerator_exact": null, "denominator": 0 } } },
   "notifications": { "metrics": { "click_through_rate_pct": { "value": null, "status": "insufficient_data", "unit": "percent" } } },
   "vercel_analytics": { "status": "unavailable", "configured": false, "reason": "Not configured: set WEB_ANALYTICS_TOKEN and WEB_ANALYTICS_PROJECT_ID …" },
-  "historical_comparison": { "today_vs_yesterday": { "registrations": { "current": 2, "previous": 0, "absolute": 2, "percent": null, "note": "Previous value was 0: percentage change is not defined." } } }
+  "historical_comparison": { "day": "2026-12-09", "today_vs_yesterday": { "registrations": { "current": 2, "previous": 0, "absolute": 2, "percent": null, "note": "Previous value was 0: percentage change is not defined." } } }
 }
 ```
+
+`historical_comparison.day` is the day the day-to-day comparisons describe: today, or the last day
+of the window when a report covers a past date or range. The keys keep their `today_` names so the
+schema stays the same.
 
 ## 5. Environment variables (names only)
 
