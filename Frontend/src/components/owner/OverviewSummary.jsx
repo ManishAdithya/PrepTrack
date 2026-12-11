@@ -84,13 +84,13 @@ export default function OverviewSummary({ range }) {
                 ["Registered students", b.registered, d.registered.total],
                 ["DAU", b.dau, d.stickiness.dau],
                 ["WAU", b.wau, d.stickiness.wau],
-                ["Resource uploads", b.uploads, null],
+                ["Resource uploads", b.uploads, d.uploadsTotal],
                 ["Subjects", b.subjects, d.subjects],
               ].map(([label, then, now]) => (
                 <tr key={label} className="border-t border-white/[0.06]">
                   <td className="py-2 text-zinc-300">{label}</td>
                   <td className="py-2 text-right tabular-nums text-zinc-400">{then}</td>
-                  <td className="py-2 text-right font-semibold tabular-nums text-white">{now ?? "see Resources"}</td>
+                  <td className="py-2 text-right font-semibold tabular-nums text-white">{now ?? "—"}</td>
                 </tr>
               ))}
             </tbody>

@@ -111,8 +111,9 @@ export async function summaryData(r, { readOnly = false } = {}) {
     const prev = r.prev ? R.periodBreakdown(students, r.prev.startDay, r.prev.endDay) : null;
     const windowFilter = (field) => ({ [field]: { $gte: r.prev?.start || r.start, $lte: r.end } });
 
-    const [materials, discussions, feedback, subjects, devices, subs] = await Promise.all([
+    const [materials, uploadsTotal, discussions, feedback, subjects, devices, subs] = await Promise.all([
       Material.find({ ...scope, ...windowFilter("createdAt") }, { createdAt: 1 }).lean(),
+      Material.countDocuments(scope), // all uploads ever, same scope as the overview's content total
       Discussion.find({ ...scope }, { createdAt: 1, "comments.createdAt": 1, "comments.removed": 1 }).lean(),
       Feedback.find({ userId: { $in: ids }, ...windowFilter("createdAt") }, { createdAt: 1 }).lean(),
       Subject.countDocuments(scope),
@@ -138,6 +139,7 @@ export async function summaryData(r, { readOnly = false } = {}) {
       newlyActive: compare(cur.newlyActive, prev?.newlyActive ?? null),
       stickiness: R.stickiness(students, today),
       uploads: both(uploadDates),
+      uploadsTotal,
       forumQuestions: both(posts),
       forumReplies: both(replies),
       feedback: both(feedbackDates),

@@ -97,6 +97,10 @@ test("empty database: owner gets no-data answers, not zeros dressed as rates", a
   const s = (await call("GET", "/owner/analytics/summary?range=today", { token: tokens.owner })).body;
   assert.equal(s.targetClassSize, 50);
   assert.equal(s.baseline.registered, 21);
+  // the semester-start panel's "now" uploads: all uploads ever, the same number as the overview
+  const ov = (await call("GET", "/owner/overview", { token: tokens.owner })).body;
+  assert.equal(typeof s.uploadsTotal, "number");
+  assert.equal(s.uploadsTotal, ov.content.total);
 });
 
 test("PWA devices: inferred vs confirmed, several devices per student, owner excluded", async () => {

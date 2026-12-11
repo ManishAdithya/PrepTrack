@@ -103,7 +103,7 @@ export function summary(range) {
     registered: { total: 24, crs: 2, ofClassPct: 48, newInRange: cmp(3, 2, range) },
     active: cmp(21, 19, range), meaningful: cmp(15, 11, range), returning: cmp(18, 12, range), newlyActive: cmp(3, 7, range),
     stickiness: { dau: 11, wau: 21, mau: 23, dauWau: 52.4, dauMau: 47.8 },
-    uploads: cmp(7, 3, range), forumQuestions: cmp(5, 3, range), forumReplies: cmp(12, 7, range), feedback: cmp(1, 2, range),
+    uploads: cmp(7, 3, range), uploadsTotal: 12, forumQuestions: cmp(5, 3, range), forumReplies: cmp(12, 7, range), feedback: cmp(1, 2, range),
     subjects: 9, pwaStudents: 7, pushStudents: 12, trend: trend(range),
   };
 }
