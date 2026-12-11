@@ -73,12 +73,43 @@ function Badge({ children, pulse }) {
   );
 }
 
+// The product lockup: "PrepTrack Intelligence", powered by PYQ Lens. The headline act of the card.
 function Brand({ reduce }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <LensMark size={34} reduce={reduce} />
-      <div className="font-display text-sm font-bold tracking-tight text-white sm:text-base">
-        PYQ Lens <span className="px-0.5 font-normal text-accent">×</span> PrepTrack
+    <div className="flex items-center gap-4 sm:gap-5">
+      <span className="relative shrink-0">
+        <span className="absolute inset-[-14px] rounded-full bg-accent/25 blur-2xl" aria-hidden="true" />
+        <span className="relative hidden sm:block">
+          <LensMark size={64} reduce={reduce} />
+        </span>
+        <span className="relative sm:hidden">
+          <LensMark size={50} reduce={reduce} />
+        </span>
+      </span>
+      <div className="min-w-0">
+        <div className="font-display text-[30px] font-bold leading-[1.02] tracking-tight text-white sm:text-[44px]">
+          PrepTrack{" "}
+          <motion.span
+            className="inline-block bg-clip-text text-transparent"
+            style={{
+              backgroundImage: "linear-gradient(110deg, #E6B800 0%, #FFD60A 30%, #FFF6C2 48%, #FFD60A 62%, #E6B800 100%)",
+              backgroundSize: "220% 100%",
+              backgroundPosition: "100% 0",
+              filter: "drop-shadow(0 0 22px rgba(255,214,10,0.35))",
+            }}
+            animate={reduce ? undefined : { backgroundPosition: ["100% 0", "-120% 0"] }}
+            transition={reduce ? undefined : { duration: 3.6, repeat: Infinity, repeatDelay: 2.4, ease: "easeInOut" }}
+          >
+            Intelligence
+          </motion.span>
+        </div>
+        <div className="mt-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500 sm:text-xs">
+          Powered by
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/[0.1] px-2.5 py-1 normal-case tracking-normal text-accent shadow-[0_0_18px_-4px_rgba(255,214,10,0.5)]">
+            <Sparkles size={12} aria-hidden="true" />
+            <span className="font-display text-[13px] font-bold sm:text-sm">PYQ Lens</span>
+          </span>
+        </div>
       </div>
     </div>
   );
@@ -140,16 +171,16 @@ function Teaser({ status, skewMs, onZero, onContribute, reduce }) {
       <div className="grid gap-8 lg:grid-cols-[1.05fr,1fr] lg:items-start lg:gap-10">
         <motion.div variants={stagger} className="min-w-0">
           <motion.div variants={reveal}>
-            <Badge pulse={!reduce}>Coming soon · Exclusive to PrepTrack</Badge>
-          </motion.div>
-          <motion.h2 variants={reveal} className="mt-5 font-display text-[32px] font-bold leading-[1.05] tracking-tight text-white sm:text-5xl">
-            Know what to study.
-            <br />
-            <span className="bg-gradient-to-r from-accent via-accent-soft to-accent bg-clip-text text-transparent">Know what to prioritize.</span>
-          </motion.h2>
-          <motion.div variants={reveal} className="mt-5">
             <Brand reduce={reduce} />
           </motion.div>
+          <motion.div variants={reveal} className="mt-7">
+            <Badge pulse={!reduce}>Coming soon · Exclusive to PrepTrack</Badge>
+          </motion.div>
+          <motion.h2 variants={reveal} className="mt-4 font-display text-[26px] font-bold leading-[1.08] tracking-tight text-white sm:text-[34px]">
+            Know what to study.
+            <br />
+            <span className="text-zinc-400">Know what to prioritize.</span>
+          </motion.h2>
           <motion.p variants={reveal} className="mt-4 max-w-xl text-[15px] leading-relaxed text-zinc-300">
             Introducing intelligent previous-year question paper analysis, exclusively for your mid-semester and end-semester examinations. Discover frequently repeated questions, important topics, historical examination patterns and smarter revision priorities, all within PrepTrack.
           </motion.p>
@@ -181,10 +212,10 @@ function Launching({ onContribute, reduce }) {
     <>
       <motion.div variants={stagger} className="max-w-2xl">
         <motion.div variants={reveal}>
-          <Badge pulse={!reduce}>Launching shortly · Exclusive to PrepTrack</Badge>
-        </motion.div>
-        <motion.div variants={reveal} className="mt-5">
           <Brand reduce={reduce} />
+        </motion.div>
+        <motion.div variants={reveal} className="mt-7">
+          <Badge pulse={!reduce}>Launching shortly · Exclusive to PrepTrack</Badge>
         </motion.div>
         <motion.h2 variants={reveal} className="mt-4 font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
           The final checks are underway.
@@ -205,10 +236,10 @@ function Live({ onContribute, reduce }) {
     <>
       <motion.div variants={stagger} className="max-w-2xl">
         <motion.div variants={reveal}>
-          <Badge pulse={!reduce}>Now live · Exclusive to PrepTrack</Badge>
-        </motion.div>
-        <motion.div variants={reveal} className="mt-5">
           <Brand reduce={reduce} />
+        </motion.div>
+        <motion.div variants={reveal} className="mt-7">
+          <Badge pulse={!reduce}>Now live · Exclusive to PrepTrack</Badge>
         </motion.div>
         <motion.h2 variants={reveal} className="mt-4 font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
           PYQ Lens is here.
@@ -317,7 +348,7 @@ export default function PyqLensSection({ semester, preview }) {
       variants={stagger}
       initial="hidden"
       animate="show"
-      aria-label="PYQ Lens × PrepTrack"
+      aria-label="PrepTrack Intelligence, powered by PYQ Lens"
       className="relative overflow-hidden rounded-3xl border border-white/10 bg-ink-950 p-5 sm:p-8"
     >
       <Backdrop reduce={reduce} />

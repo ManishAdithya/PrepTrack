@@ -16,7 +16,7 @@ Previous-year question paper (PYQ) analysis inside PrepTrack, built on [PYQ Lens
 | State | When | Content |
 |---|---|---|
 | `hint` (default) | before the launch instant, until the owner turns on **Reveal the full teaser** | A small card at the **very top** of the dashboard: lens mark, "PYQ LENS × PREPTRACK", "Something smarter is coming to your exam prep.", "Teaser reveal coming soon…", a "Soon" pill and a scan line sweeping across like a lens reading a page. No features, date, countdown or video. |
-| `teaser` | before the launch instant, once revealed | Card under "At a glance": badge "COMING SOON · EXCLUSIVE TO PREPTRACK", headline, PYQ Lens × PrepTrack, description, live countdown, tagline, "What to expect" (6 items marked *Upcoming*), contribution call. **No video.** |
+| `teaser` | before the launch instant, once revealed | Card under "At a glance": badge "COMING SOON · EXCLUSIVE TO PREPTRACK", headline, the "PrepTrack Intelligence · Powered by PYQ Lens" lockup, description, live countdown, tagline, "What to expect" (6 items marked *Upcoming*), contribution call. **No video.** |
 | `launching` | launch instant passed, **not** released (or released and switched off again) | "Launching shortly" card and the contribution call. It re-checks the server when the app returns to the foreground and every 5 minutes. |
 | `live` | launch instant passed **and** the owner has released it | "PYQ Lens is here" card with an honest note that analyses appear once verified. The Phase 2 screens go here. |
 | `hidden` | the owner turned the teaser off (before release) | nothing |
