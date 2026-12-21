@@ -166,6 +166,13 @@ always excluded. CRs also get their own panel. A student who uses several device
 
 - Every `/api` request is timed and counted per normalised endpoint per hour, using a latency
   histogram (bounds from 10 ms to 10 s plus an overflow bucket).
+- Every answer carries a `Server-Timing` header: `boot` (loading the code, only on an instance's first
+  request), `db` (waiting for the connection), `auth`, `app` (the endpoint itself) and `total`. The
+  buckets add these up and keep a second histogram without cold starts, so the health JSON has
+  `coldRequests`, `avgDbWaitMs` and `warmP95` overall and per endpoint. `boot` happens before the
+  timer starts, so it is not part of p95. `/api/health` is not counted.
+- Production doesn't create indexes when it connects (that slowed every cold start). The daily cron
+  creates missing ones; `npm run ensure-indexes` does it at once.
 - p50, p95 and p99 are estimated by interpolating within the histogram. Failed = 4xx + 5xx.
 - **Status:** the API card judges student-facing requests only; owner pages (`/api/owner/*`) still count in
   the totals and the slowest-endpoints list. Healthy, Degraded or Critical, using the thresholds in `config/analytics.js`.

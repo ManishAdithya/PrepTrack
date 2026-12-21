@@ -5,6 +5,8 @@
 import mongoose from "mongoose";
 import MetricBucket from "../../models/MetricBucket.js";
 import { recordError } from "./errors.js";
+import { background } from "../background.js";
+import { startTiming } from "../timing.js";
 
 // Upper bounds (ms) of the latency buckets; one extra bucket holds anything slower
 export const LATENCY_BOUNDS = [10, 25, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000];
@@ -75,12 +77,12 @@ export const noteDbConnectError = () => {
   dbConnectErrors++;
 };
 
-function tally(route, status, ms, at = new Date()) {
+function tally(route, status, ms, { cold = false, dbMs = 0, authMs = 0 } = {}, at = new Date()) {
   const hour = hourOf(at);
   const key = `${hour.toISOString()}|${route}`;
   let t = buffer.get(key);
   if (!t) {
-    t = { hour, route, count: 0, s2xx: 0, s3xx: 0, s4xx: 0, s5xx: 0, s401: 0, s403: 0, s404: 0, s429: 0, totalMs: 0, maxMs: 0, hist: emptyHist() };
+    t = { hour, route, count: 0, s2xx: 0, s3xx: 0, s4xx: 0, s5xx: 0, s401: 0, s403: 0, s404: 0, s429: 0, totalMs: 0, maxMs: 0, hist: emptyHist(), cold: 0, dbWaitMs: 0, authMs: 0, warmHist: emptyHist() };
     buffer.set(key, t);
   }
   t.count++;
@@ -96,6 +98,11 @@ function tally(route, status, ms, at = new Date()) {
   t.totalMs += ms;
   if (ms > t.maxMs) t.maxMs = ms;
   t.hist[bucketIndex(ms)]++;
+  // requests that had to wait for a new instance to connect are kept apart from normal ones
+  if (cold) t.cold++;
+  else t.warmHist[bucketIndex(ms)]++;
+  t.dbWaitMs += dbMs;
+  t.authMs += authMs;
 }
 
 export async function flushMetrics({ force = false } = {}) {
@@ -114,7 +121,9 @@ export async function flushMetrics({ force = false } = {}) {
         $inc: {
           count: t.count, s2xx: t.s2xx, s3xx: t.s3xx, s4xx: t.s4xx, s5xx: t.s5xx,
           s401: t.s401, s403: t.s403, s404: t.s404, s429: t.s429, totalMs: Math.round(t.totalMs),
+          cold: t.cold, dbWaitMs: Math.round(t.dbWaitMs), authMs: Math.round(t.authMs),
           ...Object.fromEntries(t.hist.map((n, i) => [`hist.${i}`, n]).filter(([, n]) => n)),
+          ...Object.fromEntries(t.warmHist.map((n, i) => [`warmHist.${i}`, n]).filter(([, n]) => n)),
         },
         $max: { maxMs: Math.round(t.maxMs) },
       },
@@ -134,14 +143,14 @@ export async function flushMetrics({ force = false } = {}) {
 // Express middleware: times every /api request (except CORS preflights)
 export function requestMetrics(req, res, next) {
   if (req.method === "OPTIONS") return next();
-  const t0 = process.hrtime.bigint();
+  const timing = startTiming(req, res);
   res.on("finish", () => {
     try {
-      const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+      const ms = performance.now() - timing.start;
       const route = routeKey(req);
-      tally(route, res.statusCode, ms);
+      tally(route, res.statusCode, ms, timing);
       if (res.statusCode >= 500) recordError({ component: route.includes("/push") ? "push" : "api", severity: "error", message: `HTTP ${res.statusCode} response`, route });
-      flushMetrics();
+      background(flushMetrics());
     } catch {
       /* monitoring must never affect a request */
     }

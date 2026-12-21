@@ -19,4 +19,7 @@ const notificationSchema = new mongoose.Schema({
   dismissedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
 });
 
+notificationSchema.index({ branch: 1, batch: 1, createdAt: -1 });
+notificationSchema.index({ fromOwner: 1, createdAt: -1 });
+
 export default mongoose.model("Notification", notificationSchema);

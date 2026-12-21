@@ -12,5 +12,7 @@ const leaderboardSchema = new mongoose.Schema({
   flagged: { type: Boolean, default: false },
 });
 
+leaderboardSchema.index({ studentId: 1 });
+
 export default mongoose.models.Leaderboard ||
   mongoose.model("Leaderboard", leaderboardSchema);

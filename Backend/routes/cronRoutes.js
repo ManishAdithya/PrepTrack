@@ -2,6 +2,7 @@ import express from "express";
 import { sendExamReminders } from "../utils/examReminders.js";
 import { sendUploadDigest } from "../utils/uploadDigest.js";
 import { runHealthCheck, rollupHealthDays } from "../controllers/ownerAnalyticsController.js";
+import { ensureIndexes } from "../config/db.js";
 import { runSnapshotJob, finalizeDays } from "../utils/reporting/snapshots.js";
 
 const router = express.Router();
@@ -35,6 +36,8 @@ router.get("/daily", async (req, res) => {
     console.error("Cron health check error:", err);
     out.healthCheck = { error: err.message };
   }
+  // indexes added by a new version (production doesn't create them on connect, see config/db.js)
+  out.indexes = await ensureIndexes();
   // finish the previous days' analytics snapshots (a retry in case the evening run missed)
   try {
     out.snapshots = await finalizeDays();

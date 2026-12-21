@@ -4,6 +4,7 @@
 import crypto from "crypto";
 import mongoose from "mongoose";
 import AppError from "../../models/AppError.js";
+import { background } from "../background.js";
 
 const SECRET_ENV = ["JWT_SECRET", "MONGO_URI", "VAPID_PRIVATE_KEY", "VAPID_PUBLIC_KEY", "CRON_SECRET", "BLOB_READ_WRITE_TOKEN", "FIREBASE_PRIVATE_KEY"];
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -64,7 +65,7 @@ export function recordError({ component = "api", severity = "error", message = "
     lastWrite.set(fingerprint, { at: now, pending: 0 });
     if (lastWrite.size > 2000) lastWrite.clear();
     writing = true;
-    AppError.updateOne(
+    background(AppError.updateOne(
       { fingerprint, day },
       {
         $inc: { count: inc },
@@ -74,7 +75,7 @@ export function recordError({ component = "api", severity = "error", message = "
       { upsert: true }
     )
       .catch(() => {})
-      .finally(() => (writing = false));
+      .finally(() => (writing = false)));
   } catch {
     /* never let error recording fail a request */
   }

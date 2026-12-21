@@ -396,11 +396,13 @@ export const getRetention = async (req, res) => {
 // Technical health
 export function summarizeBuckets(rows) {
   let hist = new Array(LATENCY_BOUNDS.length + 1).fill(0);
-  const t = { count: 0, s2xx: 0, s4xx: 0, s5xx: 0, s401: 0, s403: 0, s404: 0, s429: 0, totalMs: 0, maxMs: 0, dbConnectErrors: 0 };
+  let warmHist = new Array(LATENCY_BOUNDS.length + 1).fill(0);
+  const t = { count: 0, s2xx: 0, s4xx: 0, s5xx: 0, s401: 0, s403: 0, s404: 0, s429: 0, totalMs: 0, maxMs: 0, dbConnectErrors: 0, cold: 0, dbWaitMs: 0, authMs: 0 };
   for (const b of rows) {
     for (const k of Object.keys(t)) if (k !== "maxMs") t[k] += b[k] || 0;
     t.maxMs = Math.max(t.maxMs, b.maxMs || 0);
     if (b.hist) hist = mergeHist(hist, b.hist);
+    if (b.warmHist) warmHist = mergeHist(warmHist, b.warmHist);
   }
   const ok = t.count - t.s4xx - t.s5xx;
   return {
@@ -421,6 +423,10 @@ export function summarizeBuckets(rows) {
     p95: percentileFromHist(hist, 95, t.maxMs),
     p99: percentileFromHist(hist, 99, t.maxMs),
     maxMs: t.count ? t.maxMs : null,
+    // cold starts apart from everything else (recorded from Dec 2026; null before that)
+    coldRequests: t.cold,
+    warmP95: percentileFromHist(warmHist, 95, t.maxMs),
+    avgDbWaitMs: t.cold ? Math.round(t.dbWaitMs / t.cold) : null, // per cold request
     dbConnectErrors: t.dbConnectErrors,
   };
 }
@@ -594,7 +600,7 @@ export async function healthData(r, { readOnly = false } = {}) {
         lastScheduledCheck: lastCron ? { at: lastCron.at, ok: lastCron.ok, dbLatencyMs: lastCron.dbLatencyMs } : null,
         lastDashboardCheck: { at: check.at, ok: check.ok, dbLatencyMs: check.dbLatencyMs },
       },
-      studentFacing: { requests: studentApp.requests, rate5xxPct: studentApp.rate5xxPct, p50: studentApp.p50, p95: studentApp.p95, p99: studentApp.p99, avgMs: studentApp.avgMs },
+      studentFacing: { requests: studentApp.requests, rate5xxPct: studentApp.rate5xxPct, p50: studentApp.p50, p95: studentApp.p95, p99: studentApp.p99, avgMs: studentApp.avgMs, coldRequests: studentApp.coldRequests, warmP95: studentApp.warmP95, avgDbWaitMs: studentApp.avgDbWaitMs },
       app: { ...app, change: appPrev ? { requests: compare(app.requests, appPrev.requests).change, rate5xxPct: compare(app.rate5xxPct, appPrev.rate5xxPct).change, p95: compare(app.p95, appPrev.p95).change } : null, previous: appPrev },
       slowest,
       failing,

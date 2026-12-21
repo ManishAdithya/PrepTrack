@@ -1,4 +1,3 @@
-import webpush from "web-push";
 import PushSubscription, { ACTIVE_SUB } from "../models/PushSubscription.js";
 import PushDispatch from "../models/PushDispatch.js";
 import { inClasses, openClasses } from "../config/community.js";
@@ -12,11 +11,15 @@ const PRIV = () => process.env.VAPID_PRIVATE_KEY || "";
 export const pushEnabled = () => !!(PUB() && PRIV());
 export const publicKey = () => (pushEnabled() ? PUB() : null);
 
-let ready = false;
-function setup() {
-  if (ready || !pushEnabled()) return ready;
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || "https://preptrack-app.vercel.app", PUB(), PRIV());
-  return (ready = true);
+// the library is loaded by the first notification sent, not at start-up
+let webpush = null;
+async function setup() {
+  if (webpush) return true;
+  if (!pushEnabled()) return false;
+  const { default: lib } = await import("web-push");
+  lib.setVapidDetails(process.env.VAPID_SUBJECT || "https://preptrack-app.vercel.app", PUB(), PRIV());
+  webpush = lib;
+  return true;
 }
 
 const cut = (s, n) => {
@@ -43,7 +46,7 @@ export function kindOf(payload) {
 // payload: { title, body, url, tag, quiet } (quiet: replace an earlier one with the same tag without buzzing again)
 // Each send is recorded as a PushDispatch: what the push services answered (accepted is not delivery).
 export async function pushTo(filter, payload, { exceptUserId } = {}) {
-  if (!setup()) return { sent: 0, skipped: "not configured" };
+  if (!(await setup())) return { sent: 0, skipped: "not configured" };
   try {
     const query = { ...filter, ...ACTIVE_SUB };
     if (exceptUserId) query.userId = { ...(query.userId || {}), $ne: exceptUserId };

@@ -5,7 +5,8 @@ import React, {
   useState,
   useEffect,
 } from "react";
-import API from "../api";
+import API, { wakeServer } from "../api";
+import { savedToken } from "../utils/session.js";
 
 const UserCtx = createContext(null);
 
@@ -15,6 +16,12 @@ export function UserProvider({ children }) {
 
   // ⭐ Load user from API on refresh
   useEffect(() => {
+    // signed out (sign-in, sign-up, About): there is no profile to ask for
+    if (!savedToken()) {
+      setLoading(false);
+      wakeServer();
+      return;
+    }
     const fetchProfile = async () => {
       try {
         const { data } = await API.get("/auth/me");

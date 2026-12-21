@@ -56,8 +56,8 @@ export const updateNotification = async (req, res) => {
 const shape = (n, userId) => ({
   id: n._id,
   message: n.message,
-  audience: n.audience,
-  priority: n.priority,
+  audience: n.audience ?? "All Users",
+  priority: !!n.priority,
   createdBy: n.createdBy,
   createdAt: n.createdAt,
   editedAt: n.editedAt || null,
@@ -75,7 +75,7 @@ export const getNotifications = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    const notifications = await Notification.find(inbox(req.user)).sort({ createdAt: -1 });
+    const notifications = await Notification.find(inbox(req.user)).sort({ createdAt: -1 }).lean();
 
     const formatted = notifications.map((n) => shape(n, userId));
 

@@ -1,4 +1,6 @@
 import Leaderboard from "../models/Leaderboard.js";
+import User from "../models/User.js";
+import { scopeOf } from "../config/community.js";
 import { idsInScope, userInScope } from "../utils/scope.js";
 
 // GET /api/leaderboard — students see only their own class.
@@ -6,21 +8,25 @@ import { idsInScope, userInScope } from "../utils/scope.js";
 // `isMe` marks the caller's own row, so the app never has to match people by name.
 export const getLeaderboard = async (req, res) => {
   try {
-    const data = await Leaderboard.find({ studentId: { $in: await idsInScope(req.user) } })
-      .populate("studentId", "name displayName branch hideFromLeaderboard")
-      .sort({ score: -1 });
+    // the class joined to its points in one trip to the database
+    const data = await User.aggregate([
+      { $match: scopeOf(req.user) },
+      { $lookup: { from: Leaderboard.collection.name, localField: "_id", foreignField: "studentId", as: "entry" } },
+      { $unwind: "$entry" },
+      { $sort: { "entry.score": -1, "entry._id": 1 } },
+      { $project: { name: 1, displayName: 1, branch: 1, hideFromLeaderboard: 1, score: "$entry.score", contributions: "$entry.contributions" } },
+    ]);
 
-    const formatted = data.map((entry, index) => {
-      const s = entry.studentId;
-      const isMe = String(s?._id) === String(req.user.id);
-      const hidden = !!s?.hideFromLeaderboard && !isMe;
+    const formatted = data.map((s, index) => {
+      const isMe = String(s._id) === String(req.user.id);
+      const hidden = !!s.hideFromLeaderboard && !isMe;
       return {
-        name: hidden ? "Hidden classmate" : s?.displayName || s?.name || "Removed student",
+        name: hidden ? "Hidden classmate" : s.displayName || s.name || "Removed student",
         hidden,
         isMe,
-        branch: s?.branch || "—",
-        contributions: entry.contributions || 0,
-        score: entry.score || 0,
+        branch: s.branch || "—",
+        contributions: s.contributions || 0,
+        score: s.score || 0,
         rank: index + 1,
       };
     });

@@ -31,7 +31,7 @@ export function noteEngagement(userId, { day = istDay(), meaningful = false, at 
     if (written.size > 20000) written.clear();
     const add = { days: day };
     if (needMeaningful) add.meaningfulDays = day;
-    StudentEngagement.updateOne(
+    return StudentEngagement.updateOne(
       { userId },
       { $addToSet: add, $min: { firstActiveDay: day }, $max: { lastActiveDay: day, lastActiveAt: at } },
       { upsert: true }

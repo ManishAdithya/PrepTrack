@@ -25,4 +25,6 @@ const userSchema = new mongoose.Schema({
   lockedUntil: { type: Date, default: null },
 });
 
+userSchema.index({ branch: 1, batch: 1 }); // the class list, leaderboard and display-name checks
+
 export default mongoose.model("User", userSchema);

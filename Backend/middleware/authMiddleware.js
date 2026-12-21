@@ -3,6 +3,23 @@ import User from "../models/User.js";
 import { batchFromRoll } from "../config/community.js";
 import { trackActivity } from "../utils/activity.js";
 
+const FIELDS = "name displayName role branch batch rollNumber isOwner";
+// Opening the app sends several reads at once, all by the same student: those share one lookup.
+// Nothing is kept once it answers, and requests that change something always do their own,
+// so a removed CR still loses access at once.
+const inFlight = new Map();
+function loadUser(id, share) {
+  const read = () => User.findById(id).select(FIELDS).lean().exec();
+  if (!share) return read();
+  const key = String(id);
+  let p = inFlight.get(key);
+  if (!p) {
+    p = read().finally(() => inFlight.delete(key));
+    inFlight.set(key, p);
+  }
+  return p;
+}
+
 // Verifies the token, then loads role/branch/batch from the database (not the token),
 // so a removed CR loses access at once and every route can trust req.user's scope.
 export const authMiddleware = async (req, res, next) => {
@@ -16,14 +33,17 @@ export const authMiddleware = async (req, res, next) => {
     return res.status(401).json({ message: "Invalid Token" });
   }
 
+  const t0 = performance.now();
   try {
-    const user = await User.findById(decoded.id).select("name displayName role branch batch rollNumber isOwner");
+    const found = await loadUser(decoded.id, req.method === "GET");
+    const user = found && { ...found };
+    if (req.timing) req.timing.authMs = performance.now() - t0;
     if (!user) return res.status(401).json({ message: "Account not found" });
 
     // Accounts created before batches existed get theirs from the roll number
     if (!user.batch) {
       user.batch = batchFromRoll(user.rollNumber);
-      if (user.batch) await user.save();
+      if (user.batch) await User.updateOne({ _id: user._id }, { $set: { batch: user.batch } });
     }
     if (!user.branch || !user.batch) {
       return res.status(403).json({ message: "Your roll number doesn't show a branch and batch. Contact your CR." });

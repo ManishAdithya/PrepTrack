@@ -19,6 +19,12 @@ const MetricBucketSchema = new mongoose.Schema(
     totalMs: { type: Number, default: 0 },
     maxMs: { type: Number, default: 0 },
     hist: { type: [Number], default: undefined },
+    // where the time went (recorded from Dec 2026): requests that waited for a new instance to
+    // connect, the total wait and sign-in check, and the histogram of all the other requests
+    cold: { type: Number, default: 0 },
+    dbWaitMs: { type: Number, default: 0 },
+    authMs: { type: Number, default: 0 },
+    warmHist: { type: [Number], default: undefined },
     dbConnectErrors: { type: Number, default: 0 },
   },
   { versionKey: false }

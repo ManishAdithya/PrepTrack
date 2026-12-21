@@ -22,7 +22,12 @@ export const syncDevice = async (req, res) => {
     if (!validDeviceId(b.deviceId)) return res.status(204).end();
     const now = new Date();
     const userId = req.user.id;
-    const existing = await AnalyticsDevice.findOne({ userId, deviceId: b.deviceId }, { lastSyncAt: 1, install: 1 }).lean();
+    const holdsSub = !!b.subscribed && typeof b.endpoint === "string" && /^https:\/\//.test(b.endpoint);
+    // the subscription is only ever confirmed here, never created
+    const [existing, sub] = await Promise.all([
+      AnalyticsDevice.findOne({ userId, deviceId: b.deviceId }, { lastSyncAt: 1, install: 1, "push.subscriptionId": 1 }).lean(),
+      holdsSub ? PushSubscription.findOne({ endpoint: b.endpoint, userId }, { _id: 1 }).lean() : null,
+    ]);
     if (existing?.lastSyncAt && now - existing.lastSyncAt < SYNC_MIN_MS && !b.installed) return res.status(204).end();
 
     const ua = req.get("user-agent") || "";
@@ -54,31 +59,28 @@ export const syncDevice = async (req, res) => {
       set["install.source"] = "standalone";
     }
 
-    // the subscription this browser holds right now: confirm it (never create one here)
-    let sub = null;
-    if (b.subscribed && typeof b.endpoint === "string" && /^https:\/\//.test(b.endpoint)) {
-      sub = await PushSubscription.findOne({ endpoint: b.endpoint, userId }, { _id: 1, status: 1, device: 1, createdAt: 1 }).lean();
-      if (sub) {
-        set["push.subscriptionId"] = sub._id;
-        await PushSubscription.updateOne({ _id: sub._id }, { $set: { lastVerifiedAt: now, deviceId: b.deviceId } });
-        // a device recovered from an old "(app)" subscription label is this same device: merge it
-        const legacyId = `legacy-sub-${sub._id}`;
-        const legacy = await AnalyticsDevice.findOneAndDelete({ userId, deviceId: legacyId }).lean();
-        if (legacy) {
-          await AnalyticsMeta.updateOne({ key: "legacy-merged" }, { $addToSet: { value: legacyId } }, { upsert: true });
-          if (legacy.install?.firstStandaloneAt) {
-            min["install.firstStandaloneAt"] = legacy.install.firstStandaloneAt;
-            min["install.firstDetectedAt"] = legacy.install.firstStandaloneAt;
-          }
+    // the subscription this browser holds right now: confirm it
+    if (sub) {
+      set["push.subscriptionId"] = sub._id;
+      // a device recovered from an old "(app)" subscription label is this same device: merge it
+      const legacyId = `legacy-sub-${sub._id}`;
+      const [legacy] = await Promise.all([
+        AnalyticsDevice.findOneAndDelete({ userId, deviceId: legacyId }).lean(),
+        PushSubscription.updateOne({ _id: sub._id }, { $set: { lastVerifiedAt: now, deviceId: b.deviceId } }),
+      ]);
+      if (legacy) {
+        await AnalyticsMeta.updateOne({ key: "legacy-merged" }, { $addToSet: { value: legacyId } }, { upsert: true });
+        if (legacy.install?.firstStandaloneAt) {
+          min["install.firstStandaloneAt"] = legacy.install.firstStandaloneAt;
+          min["install.firstDetectedAt"] = legacy.install.firstStandaloneAt;
         }
       }
     }
     // Permission blocked in the browser: the subscription that device last confirmed can't show anything
     if (b.permission === "denied") {
-      const prev = await AnalyticsDevice.findOne({ userId, deviceId: b.deviceId }, { "push.subscriptionId": 1 }).lean();
-      if (prev?.push?.subscriptionId)
+      if (existing?.push?.subscriptionId)
         await PushSubscription.updateOne(
-          { _id: prev.push.subscriptionId, status: { $nin: ["unsubscribed", "signed_out", "expired", "revoked"] } },
+          { _id: existing.push.subscriptionId, status: { $nin: ["unsubscribed", "signed_out", "expired", "revoked"] } },
           { $set: { status: "revoked", endedAt: now }, $unset: { keys: "" } }
         );
     }

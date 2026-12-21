@@ -1,9 +1,7 @@
-import multer from "multer";
 import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
-import bucket from "../config/firebase.js";
-import { v4 as uuidv4 } from "uuid";
+import getBucket from "../config/firebase.js";
 import Material from "../models/Material.js";
 import mongoose from "mongoose";
 import { getRules, scopeOf } from "../config/community.js";
@@ -12,9 +10,11 @@ import Subject from "../models/Subject.js";
 import Leaderboard from "../models/Leaderboard.js";
 import { POINTS } from "../config/community.js";
 import { pushToUser } from "../utils/push.js";
-import { del } from "@vercel/blob";
-import { head, issueSignedToken } from "@vercel/blob";
-import { handleUpload, handleUploadPresigned } from "@vercel/blob/client";
+
+// Only uploads need multer and the Blob SDK. They are loaded when one arrives, so that every other
+// request doesn't wait for them when a new server instance starts.
+const blob = () => import("@vercel/blob");
+const blobClient = () => import("@vercel/blob/client");
 
 // Vercel Blob is used once a Blob store is connected to the project on Vercel.
 // The browser then uploads files straight to Blob, so large PDFs aren't limited by Vercel's request size.
@@ -48,6 +48,7 @@ export const getBlobUploadToken = async (req, res) => {
   try {
     if (BLOB_FLOW() === "presigned") {
       // Permission to PUT exactly this one path, for 15 minutes
+      const [{ issueSignedToken }, { handleUploadPresigned }] = await Promise.all([blob(), blobClient()]);
       const result = await handleUploadPresigned({
         body: req.body,
         request: req,
@@ -65,6 +66,7 @@ export const getBlobUploadToken = async (req, res) => {
       return res.json(result);
     }
 
+    const { handleUpload } = await blobClient();
     const result = await handleUpload({
       body: req.body,
       request: req,
@@ -90,6 +92,7 @@ async function verifyBlobUrl(fileUrl, user) {
   if (url.protocol !== "https:" || !url.hostname.endsWith(".public.blob.vercel-storage.com")) return false;
   if (!decodeURIComponent(url.pathname).startsWith("/" + blobFolder(user))) return false;
   try {
+    const { head } = await blob();
     await head(fileUrl); // fails unless the file exists in the store our token belongs to
     return true;
   } catch {
@@ -118,13 +121,15 @@ const findInScope = (id, user) =>
 // Where uploads go when Firebase isn't configured (Backend/storage)
 export const LOCAL_STORAGE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "storage");
 
-// Multer storage in memory
-const storage = multer.memoryStorage();
-export const upload = (req, res, next) =>
-  multer({ storage, limits: { fileSize: MAX_UPLOAD_MB() * 1024 * 1024 } }).single("file")(req, res, (err) => {
+// A file sent to this server (local development) is kept in memory; anything else passes straight through
+export const upload = async (req, res, next) => {
+  if (!req.is("multipart/form-data")) return next();
+  const { default: multer } = await import("multer");
+  multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_UPLOAD_MB() * 1024 * 1024 } }).single("file")(req, res, (err) => {
     if (err?.code === "LIMIT_FILE_SIZE") return res.status(413).json({ message: `Files must be under ${MAX_UPLOAD_MB()} MB.` });
     next(err);
   });
+};
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -177,7 +182,7 @@ export const uploadMaterial = async (req, res) => {
     }
     // older semesters take links only, to save storage
     if (!linkUrl && !getRules().fileSemesters.includes(subject.semester)) {
-      if (blobUrl) await del(blobUrl).catch(() => {}); // don't keep a file we won't list
+      if (blobUrl) await blob().then(({ del }) => del(blobUrl)).catch(() => {}); // don't keep a file we won't list
       return res.status(400).json({ message: `S${subject.semester} only takes links. Put the file on Google Drive and share the link.` });
     }
 
@@ -193,6 +198,7 @@ export const uploadMaterial = async (req, res) => {
       return res.status(409).json({ message: "A material with this title already exists." });
     }
 
+    const bucket = req.file ? await getBucket() : null;
     const filename = req.file ? `${Date.now()}-${req.file.originalname.replace(/[^\w.-]+/g, "_")}` : null;
     let fileUrl;
 
@@ -204,6 +210,7 @@ export const uploadMaterial = async (req, res) => {
       // Vercel has no permanent disk, so local storage isn't an option there
       return res.status(503).json({ message: "File storage isn't set up yet." });
     } else if (bucket) {
+      const { v4: uuidv4 } = await import("uuid");
       const file = bucket.file(filename);
       await file.save(req.file.buffer, {
         metadata: {
@@ -440,7 +447,7 @@ export const deleteMaterial = async (req, res) => {
     try {
       if (material.isLink) {
         // a pasted link: nothing of ours to delete
-      } else if (material.fileUrl.includes(".blob.vercel-storage.com/")) await del(material.fileUrl);
+      } else if (material.fileUrl.includes(".blob.vercel-storage.com/")) await (await blob()).del(material.fileUrl);
       else if (material.fileUrl.includes("/files/")) {
         await fs.unlink(path.join(LOCAL_STORAGE_DIR, path.basename(material.fileUrl.split("/files/")[1])));
       }

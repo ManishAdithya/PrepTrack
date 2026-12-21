@@ -79,7 +79,7 @@ before(async () => {
   ({ default: FeatureEvent } = await import("../models/FeatureEvent.js"));
   ({ default: Material } = await import("../models/Material.js"));
   await mongoose.connect(process.env.MONGO_URI);
-  await Promise.all(mongoose.modelNames().map((n) => mongoose.model(n).init()));
+  await Promise.all(mongoose.modelNames().map((n) => mongoose.model(n).createIndexes()));
   server = app.listen(0);
   base = `http://127.0.0.1:${server.address().port}/api`;
   const mk = async (key, roll, extra = {}) => {

@@ -1,5 +1,5 @@
 import express from "express";
-import { register, login, getProfile, updateProfile, getPublicRules, changePassword, setDisplayName } from "../controllers/authController.js";
+import { register, login, getProfile, updateProfile, changePassword, setDisplayName } from "../controllers/authController.js";
 import { authMiddleware } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
@@ -7,7 +7,7 @@ const router = express.Router();
 // Public routes
 router.post("/register", register);
 router.post("/login", login);
-router.get("/rules", getPublicRules);
+// GET /rules is in server.js: it needs no database
 // Protected route (requires token)
 router.get("/me", authMiddleware, getProfile);
 router.put("/profile", authMiddleware, updateProfile);

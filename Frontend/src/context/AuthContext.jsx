@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import API from "../api"; // axios instance
 import { forgetDeviceOnLogout, restorePush } from "../utils/push.js";
 import { syncDevice } from "../utils/telemetry.js";
+import { clearSession, sessionExpired, startSession } from "../utils/session.js";
 
 const AuthContext = createContext(null);
 
@@ -11,6 +12,7 @@ const AuthContext = createContext(null);
 const KEY = "auth_user";
 const readUser = () => {
   try {
+    if (sessionExpired()) clearSession(); // straight to sign-in, without asking the server first
     const raw = localStorage.getItem(KEY) || sessionStorage.getItem(KEY);
     return raw && localStorage.getItem("token") ? JSON.parse(raw) : null;
   } catch {
@@ -71,6 +73,7 @@ export function AuthProvider({ children }) {
       setUser(u);
       saveUser(u);
       localStorage.setItem("token", data.token);
+      startSession(data.token);
       // notifications they turned on before come back on by themselves
       Promise.resolve(restorePush(u.id)).finally(() => syncDevice());
 
@@ -123,13 +126,7 @@ export function AuthProvider({ children }) {
       /* ignore */
     }
     setUser(null);
-    try {
-      localStorage.removeItem(KEY);
-      sessionStorage.removeItem(KEY);
-      localStorage.removeItem("token");
-    } catch {
-      /* ignore */
-    }
+    clearSession();
     navigate("/login", { replace: true });
   };
 

@@ -61,4 +61,7 @@ const materialSchema = new mongoose.Schema(
   { timestamps: true } // 🔥 needed for createdAt / updatedAt
 );
 
+materialSchema.index({ branch: 1, batch: 1, releaseDate: -1 });
+materialSchema.index({ subjectId: 1 });
+
 export default mongoose.model("Material", materialSchema);

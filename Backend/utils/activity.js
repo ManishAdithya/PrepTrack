@@ -1,5 +1,6 @@
 import Activity from "../models/Activity.js";
 import { noteEngagement, isMeaningful } from "./analytics/engagement.js";
+import { background } from "./background.js";
 
 // Records what signed-in students do, one row per student per day (see models/Activity.js).
 // Called from authMiddleware for every signed-in request; it writes after the response is sent,
@@ -50,11 +51,11 @@ export function recordActivity(userId, kind, extra = {}) {
       { $inc: { [`actions.${kind}`]: 1 }, $set: { lastAt: now, ...extra }, $setOnInsert: { firstAt: now } },
       { upsert: true }
     );
-  return write()
+  return background(write()
     // two requests creating today's row at the same moment: the loser retries as an update
     .catch((err) => (err?.code === 11000 ? write() : Promise.reject(err)))
     .then((r) => noteEngagement(userId, { day, at: now, meaningful: isMeaningful(kind), newDay: !!r?.upsertedCount }))
-    .catch((err) => console.warn("Activity tracking skipped:", err.message));
+    .catch((err) => console.warn("Activity tracking skipped:", err.message)));
 }
 
 export function trackActivity(req, res) {

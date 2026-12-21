@@ -55,7 +55,7 @@ before(async () => {
   vercel = await import("../utils/reporting/vercel.js");
   time = await import("../utils/analytics/time.js");
   await mongoose.connect(process.env.MONGO_URI);
-  await Promise.all(mongoose.modelNames().map((n) => mongoose.model(n).init()));
+  await Promise.all(mongoose.modelNames().map((n) => mongoose.model(n).createIndexes()));
   server = app.listen(0);
   base = `http://127.0.0.1:${server.address().port}/api`;
 
