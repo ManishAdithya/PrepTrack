@@ -233,3 +233,18 @@ test("request metrics and client errors are recorded and sanitised", async () =>
   assert.ok(h.studentFacing.requests < h.app.requests);
   assert.ok(h.slowest.every((e) => typeof e.route === "string"));
 });
+
+test("a CR can't reset the owner's password or change the owner's role", async () => {
+  // the owner and the CR are in the same class here, as on the live site
+  const before = (await User.findById(ids.owner).lean()).password;
+  const reset = await call("PUT", `/users/${ids.owner}/reset-password`, { token: tokens.cr });
+  assert.equal(reset.status, 400);
+  assert.equal(reset.body.tempPassword, undefined);
+  for (const role of ["admin", "student"]) assert.equal((await call("PUT", `/users/${ids.owner}/role`, { token: tokens.cr, body: { role } })).status, 400);
+  const owner = await User.findById(ids.owner).lean();
+  assert.equal(owner.password, before);
+  assert.equal(owner.mustChangePassword, false);
+  assert.equal(owner.role, "student");
+  // classmates are still handled as before
+  assert.equal((await call("PUT", `/users/${ids.s2}/reset-password`, { token: tokens.cr })).status, 200);
+});

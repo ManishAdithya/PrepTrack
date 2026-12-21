@@ -34,6 +34,8 @@ export const setUserRole = async (req, res) => {
     // Students of other batches answer "not found"
     const user = await userInScope(req.params.id, req.user);
     if (!user) return res.status(404).json({ message: "User not found" });
+    // the owner's account is managed only by the owner (and the server scripts), never by a CR
+    if (user.isOwner) return res.status(400).json({ message: "This account can't be changed here." });
 
     if (user.role === role) {
       const { password, ...same } = user.toObject(); // eslint-disable-line no-unused-vars
@@ -77,6 +79,8 @@ export const resetUserPassword = async (req, res) => {
     }
     const user = await userInScope(req.params.id, req.user);
     if (!user) return res.status(404).json({ message: "User not found" });
+    // a CR resetting the owner's password would get into the owner dashboard
+    if (user.isOwner) return res.status(400).json({ message: "This account can't be changed here." });
 
     // easy to read out loud: no 0/O or 1/l/I
     const chars = "abcdefghjkmnpqrstuvwxyz23456789";
