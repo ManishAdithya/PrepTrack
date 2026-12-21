@@ -153,9 +153,10 @@ export default function Resources() {
         // Hosted on Vercel: the browser uploads straight to Vercel Blob, then sends the backend the URL
         const { upload, uploadPresigned } = await import("@vercel/blob/client");
         const send = rules.blobFlow === "presigned" ? uploadPresigned : upload;
-        const me = user.batch ? user : (await API.get("/auth/me")).data;
+        const me = user.batch && user.id ? user : (await API.get("/auth/me")).data;
         const safeName = file.name.replace(/[^\w.-]+/g, "_");
-        const blob = await send(`materials/${me.branch}-${me.batch}/${Date.now()}-${safeName}`, file, {
+        // each student uploads into their own folder; the server refuses any other
+        const blob = await send(`materials/${me.branch}-${me.batch}/${me.id || me._id}/${Date.now()}-${safeName}`, file, {
           access: "public",
           handleUploadUrl: `${API.defaults.baseURL}/upload/blob-token`,
           headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },

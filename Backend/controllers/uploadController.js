@@ -33,8 +33,9 @@ const ALLOWED_TYPES = [
   "image/*",
   "text/plain",
 ];
-// Files of each batch go in their own folder: materials/<batch>/<file>
-const blobFolder = (user) => `materials/${user.branch}-${user.batch}/`;
+// Each student's files go in their own folder: materials/<batch>/<user id>/<file>.
+// The folder is how the server knows whose file it is, so nobody can submit (or delete) a classmate's.
+const blobFolder = (user) => `materials/${user.branch}-${user.batch}/${user.id}/`;
 
 // ===============================
 // VERCEL BLOB: give the logged-in browser a one-time permission to upload one file
@@ -81,16 +82,17 @@ export const getBlobUploadToken = async (req, res) => {
   }
 };
 
-// A blob URL is accepted only if it's in this batch's folder of OUR Blob store
+// A blob URL is accepted only if it's in this student's own folder of OUR Blob store
 async function verifyBlobUrl(fileUrl, user) {
-  let url;
+  let url, pathname;
   try {
     url = new URL(fileUrl);
+    pathname = decodeURIComponent(url.pathname);
   } catch {
     return false;
   }
   if (url.protocol !== "https:" || !url.hostname.endsWith(".public.blob.vercel-storage.com")) return false;
-  if (!decodeURIComponent(url.pathname).startsWith("/" + blobFolder(user))) return false;
+  if (!pathname.startsWith("/" + blobFolder(user)) || pathname.includes("..")) return false;
   try {
     const { head } = await blob();
     await head(fileUrl); // fails unless the file exists in the store our token belongs to
@@ -182,7 +184,8 @@ export const uploadMaterial = async (req, res) => {
     }
     // older semesters take links only, to save storage
     if (!linkUrl && !getRules().fileSemesters.includes(subject.semester)) {
-      if (blobUrl) await blob().then(({ del }) => del(blobUrl)).catch(() => {}); // don't keep a file we won't list
+      // don't keep a file we won't list (verifyBlobUrl made sure it's the student's own), unless it is already listed
+      if (blobUrl && !(await Material.exists({ fileUrl: blobUrl }))) await blob().then(({ del }) => del(blobUrl)).catch(() => {});
       return res.status(400).json({ message: `S${subject.semester} only takes links. Put the file on Google Drive and share the link.` });
     }
 
