@@ -27,7 +27,7 @@ export default function Card({
       ref={ref}
       variants={variants || undefined}
       onMouseMove={spotlight ? onMove : undefined}
-      className={`glass group isolate overflow-hidden ${className}`}
+      className={`glass current group isolate overflow-hidden ${className}`}
       {...rest}
     >
       {spotlight && (

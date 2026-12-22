@@ -1,26 +1,26 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
-function Digit({ value, label }) {
+// One reading. When it changes, the old number tips back and the new one swings up, like a split-flap board.
+function Digit({ value, label, big }) {
   const v = String(value).padStart(2, "0");
   return (
-    <div className="flex flex-col items-center">
-      <div className="relative grid h-[60px] w-[60px] place-items-center overflow-hidden rounded-xl border border-white/10 bg-ink-900 sm:h-20 sm:w-20 sm:rounded-2xl">
+    <div className={big ? "" : "text-zinc-300"}>
+      <div className="relative overflow-hidden [perspective:400px]">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span
             key={v}
-            initial={{ y: -24, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 24, opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeOut" }}
-            className="font-display text-[28px] font-bold tabular-nums text-white sm:text-4xl"
+            initial={{ rotateX: -95, y: "45%", opacity: 0 }}
+            animate={{ rotateX: 0, y: 0, opacity: 1 }}
+            exit={{ rotateX: 95, y: "-45%", opacity: 0 }}
+            transition={{ duration: 0.38, ease: [0.2, 0.9, 0.3, 1] }}
+            className={`block font-display font-black leading-[0.95] tabular-nums ${big ? "text-[5.2rem] text-accent" : "text-4xl"}`}
           >
             {v}
           </motion.span>
         </AnimatePresence>
-        <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-black/30" />
       </div>
-      <div className="mt-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">{label}</div>
+      <div className="text-xs text-zinc-400">{label}</div>
     </div>
   );
 }
@@ -41,14 +41,13 @@ export default function Countdown({ date }) {
   const secs = Math.floor((diff % 60000) / 1000);
 
   return (
-    <div className="flex items-start gap-1.5 sm:gap-3">
-      <Digit value={days} label="days" />
-      <span className="mt-4 font-display text-xl text-zinc-600 sm:mt-6 sm:text-2xl">:</span>
-      <Digit value={hours} label="hours" />
-      <span className="mt-4 font-display text-xl text-zinc-600 sm:mt-6 sm:text-2xl">:</span>
-      <Digit value={mins} label="mins" />
-      <span className="mt-4 font-display text-xl text-zinc-600 sm:mt-6 sm:text-2xl">:</span>
-      <Digit value={secs} label="secs" />
+    <div className="flex items-end gap-4">
+      <Digit big value={days} label={days === 1 ? "day" : "days"} />
+      <Digit big value={hours} label="hours" />
+      <div className="mb-0.5 space-y-1.5">
+        <Digit value={mins} label="min" />
+        <Digit value={secs} label="sec" />
+      </div>
     </div>
   );
 }

@@ -131,7 +131,7 @@ export function PtEmojiButton({ onPick, className = "" }) {
               role="menu"
               aria-label="Emojis"
             >
-              <div className="overflow-y-auto p-2" style={{ maxHeight: PANEL_H }}>
+              <div className="fade-edges fade-bottom overflow-y-auto p-2" style={{ maxHeight: PANEL_H }}>
                 <div className="sticky top-0 z-10 bg-ink-800 px-1 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">Exclusive emojis</div>
                 <PtEmojiGrid onPick={onPick} size={30} />
                 {EMOJI_GROUPS.map((g) => (

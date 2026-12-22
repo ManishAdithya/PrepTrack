@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronRight, Upload, Megaphone, ArrowUpRight, BookOpen } from "lucide-react";
@@ -11,11 +11,12 @@ import Avatar from "../components/ui/Avatar.jsx";
 import Skeleton from "../components/ui/Skeleton.jsx";
 import OwnerAnnouncementCard from "../components/OwnerAnnouncementCard.jsx";
 import { PushPrompt } from "../components/PushNotifications.jsx";
+import CircuitCity, { chipCode, floorsFor } from "../components/CircuitCity.jsx";
 import ExamCountdown, { UpcomingExams, useCountdownChoice } from "../components/ExamCountdown.jsx";
 import { currentSemester, daysLeft } from "../utils/exams.js";
 import { container, item } from "../components/ui/motion.js";
 import { greeting } from "../utils/gamification.js";
-import { isNew, shortDate, timeAgo, typeOf } from "../utils/ui.js";
+import { isNew, materialTypes, shortDate, timeAgo, typeOf } from "../utils/ui.js";
 import { EmojiText } from "../components/PtEmoji.jsx";
 
 // PYQ Lens × PrepTrack: a small hint at the top, and the full card further down once the owner
@@ -29,10 +30,10 @@ function Glance({ to, label, value, sub, subClass = "text-zinc-500" }) {
   const Tag = to.startsWith("#") ? "a" : Link;
   return (
     <Tag {...(to.startsWith("#") ? { href: to } : { to })} className="group min-w-0 flex-1 p-4 transition hover:bg-white/[0.03] sm:p-5">
-      <div className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+      <div className="flex items-center gap-1 text-sm text-zinc-400">
         {label}
       </div>
-      <div className="mt-1 truncate font-display text-2xl font-bold text-white sm:text-3xl">{value}</div>
+      <div className="mt-1 truncate font-display text-4xl font-black text-white sm:text-5xl">{value}</div>
       <div className={`truncate text-xs ${subClass}`}>{sub}</div>
     </Tag>
   );
@@ -41,7 +42,7 @@ function Glance({ to, label, value, sub, subClass = "text-zinc-500" }) {
 function SectionHead({ title, to, linkLabel = "View all" }) {
   return (
     <div className="mb-3 flex items-center justify-between">
-      <h2 className="font-display text-base font-bold text-white">{title}</h2>
+      <h2 className="font-display text-2xl font-extrabold text-white">{title}</h2>
       {to && (
         <Link to={to} className="flex items-center text-sm font-semibold text-zinc-400 hover:text-white">
           {linkLabel} <ChevronRight size={16} />
@@ -111,23 +112,30 @@ export default function Dashboard() {
     .sort((a, b) => a.live - b.live || a.name.localeCompare(b.name))
     .slice(0, 4);
 
+  // the 3D board: this semester's subjects; the ones short of notes glow warmer
+  const towers = useMemo(() => {
+    const live = allMaterials.filter((m) => m.status === "approved");
+    const size = (n) => ({ sub: n ? `${n} upload${n === 1 ? "" : "s"}` : "Needs notes", floors: floorsFor(n), hot: !n });
+    const mine = subjects.filter((s) => s.semester === sem).slice(0, 10);
+    if (mine.length) return mine.map((s) => ({ id: String(s._id), code: chipCode(s.name), label: s.name, ...size(live.filter((m) => String(m.subjectId) === String(s._id)).length) }));
+    // the CR hasn't added this semester's subjects yet: one tower per kind of material
+    return Object.entries(materialTypes).map(([type, t]) => ({ id: `type:${type}`, code: chipCode(t.label), label: t.label, ...size(live.filter((m) => m.type === type).length) }));
+  }, [subjects, allMaterials, sem]);
+  const bySubject = !!towers.length && !towers[0].id.startsWith("type:");
+  const cityView = useMemo(() => (window.innerWidth >= 1024 ? { radius: 12, shift: [-0.09, 0.12] } : { radius: 9.2, shift: [0, 0.05] }), []);
+
   // the student plus the people right around them on the leaderboard
   const myIndex = game.rank ? game.rank - 1 : -1;
   const nearby = game.leaders.slice(Math.max(0, myIndex - 1), Math.max(0, myIndex - 1) + 3);
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
-      {/* ===== PYQ Lens × PrepTrack hint ("teaser reveal coming soon"; shown only while the server says so) ===== */}
-      <Suspense fallback={null}>
-        <PyqLensHint />
-      </Suspense>
-
-      {/* ===== Greeting ===== */}
-      <motion.div variants={item} className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-sm text-zinc-500">{greeting()}</div>
-          <h1 className="truncate text-2xl font-bold text-white sm:text-3xl">Hi {firstName}</h1>
-          <p className="mt-1 text-sm text-zinc-400">
+      {/* ===== The class as a live circuit board: one tower per subject this semester, taller with every upload ===== */}
+      <section className="relative -mx-4 -mt-5 md:-mx-8 md:-mt-8 lg:h-[min(720px,calc(100vh-110px))] lg:min-h-[600px]" aria-label="Your class today">
+        <div className="relative z-10 px-4 pt-6 md:px-8 lg:pointer-events-none lg:absolute lg:left-0 lg:top-0 lg:pt-8">
+          <div className="text-sm text-zinc-400">{greeting()}</div>
+          <h1 className="mt-1 max-w-[9ch] break-words text-6xl text-white sm:text-7xl">Hi, {firstName}</h1>
+          <p className="mt-3 max-w-[15rem] text-sm leading-relaxed text-zinc-300">
             {game.ahead ? (
               <>
                 <span className="font-semibold text-accent">{game.ahead.score - game.xp + 1} XP</span> to pass {game.ahead.name.split(" ")[0]}
@@ -139,7 +147,32 @@ export default function Dashboard() {
             )}
           </p>
         </div>
-      </motion.div>
+
+        <div className="-mt-10 h-[400px] sm:h-[480px] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
+          {!loading && (
+            <CircuitCity
+              nodes={towers}
+              view={cityView}
+              onSelect={(id) => navigate(bySubject ? `/resources?sem=${sem}&subject=${id}` : "/resources")}
+              className="h-full"
+            />
+          )}
+        </div>
+
+        <div className="relative z-10 px-4 md:px-8 lg:absolute lg:right-0 lg:top-8 lg:w-[372px]">
+          {loading ? <Skeleton className="h-56" /> : <ExamCountdown exams={exams} current={current} choose={choose} />}
+        </div>
+        {bySubject && (
+          <p className="pointer-events-none absolute bottom-3 left-8 z-10 hidden max-w-[17rem] text-sm leading-relaxed text-zinc-400 lg:block">
+            Each tower is an S{sem} subject. Every upload builds it higher. Pick one to open it.
+          </p>
+        )}
+      </section>
+
+      {/* ===== PYQ Lens × PrepTrack hint ("teaser reveal coming soon"; shown only while the server says so) ===== */}
+      <Suspense fallback={null}>
+        <PyqLensHint />
+      </Suspense>
 
       {/* ===== Announcements from the site owner (pinned until "Got it") ===== */}
       {pinned.length > 0 && (
@@ -168,11 +201,6 @@ export default function Dashboard() {
 
       {/* ===== Ask once to turn on notifications on this device ===== */}
       <PushPrompt />
-
-      {/* ===== Exam countdown (from the CR's schedule) ===== */}
-      <motion.div variants={item}>
-        {loading ? <Skeleton className="h-56" /> : <ExamCountdown exams={exams} current={current} choose={choose} />}
-      </motion.div>
 
       {/* ===== At a glance ===== */}
       <Card variants={item} className="flex divide-x divide-white/[0.06] p-0">

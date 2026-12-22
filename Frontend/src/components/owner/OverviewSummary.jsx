@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import Skeleton from "../ui/Skeleton.jsx";
 import { AXIS, GRID, SERIES, fmtPct, shortDay, useAnalytics } from "./theme.js";
 import { LoadError, Metric, Panel, TabBar, Tip } from "./ui.jsx";
+import { ScrollTable } from "../ui/ScrollRow.jsx";
 
 const legendText = (v) => <span className="text-xs text-zinc-300">{v}</span>;
 
@@ -70,7 +71,7 @@ export default function OverviewSummary({ range }) {
       </Panel>
 
       <Panel title="Semester-start reference" sub={`${b.label} · reporting reference only, never stored as events`} tip={`PrepTrack was deployed on ${shortDay(d.launch.deployed)} (soft launch); the semester began ${shortDay(d.launch.semesterStart)}. The figures below were recorded by hand on that day.`}>
-        <div className="overflow-x-auto">
+        <ScrollTable>
           <table className="w-full min-w-[420px] text-left text-sm">
             <thead className="text-[11px] uppercase tracking-wider text-zinc-500">
               <tr>
@@ -95,7 +96,7 @@ export default function OverviewSummary({ range }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollTable>
       </Panel>
     </motion.div>
   );

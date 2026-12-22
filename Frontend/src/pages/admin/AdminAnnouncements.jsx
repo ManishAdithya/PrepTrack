@@ -171,7 +171,7 @@ export default function AdminAnnouncements() {
           ) : filtered.length === 0 ? (
             <EmptyState icon={Megaphone} title="No announcements found" />
           ) : (
-            <div className="max-h-[38rem] space-y-3 overflow-y-auto pr-1">
+            <div className="fade-edges fade-bottom max-h-[38rem] space-y-3 overflow-y-auto pr-1">
               <AnimatePresence initial={false}>
                 {filtered.map((x, idx) => (
                   <motion.div

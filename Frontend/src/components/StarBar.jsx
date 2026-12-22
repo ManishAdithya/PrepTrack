@@ -6,7 +6,7 @@ const REPO = "https://github.com/ManishAdithya/PrepTrack";
 // Slim strip under the top bar on every student and CR page, asking for a GitHub star.
 export default function StarBar() {
   return (
-    <div className="border-b border-white/[0.06] bg-accent/[0.06]">
+    <div className="border-b border-white/[0.08] bg-ink-900/70">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-1.5 text-xs text-zinc-300 md:px-8">
         <Star size={13} className="shrink-0 fill-accent text-accent" aria-hidden="true" />
         <p className="min-w-0 flex-1 leading-snug">

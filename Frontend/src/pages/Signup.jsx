@@ -76,7 +76,7 @@ export default function Signup() {
 
   return (
     <AuthShell>
-      <h2 className="text-2xl font-bold text-white sm:text-3xl">Create your account</h2>
+      <h2 className="text-3xl font-extrabold text-white">Create your account</h2>
       <p className="mt-1 text-sm text-zinc-400">
         Open to <span className="font-semibold text-white">{batchLabel(rules.branches[0], batchFromRoll(example))}</span>
         {rules.emailDomain ? <> with a @{rules.emailDomain} email</> : null}.

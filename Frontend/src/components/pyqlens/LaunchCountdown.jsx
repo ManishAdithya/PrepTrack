@@ -2,28 +2,27 @@ import React, { memo, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { partsUntil } from "../../utils/pyqLens.js";
 
-// One unit of the countdown. Memoised, so a tick re-renders only the units that changed.
-const Unit = memo(function Unit({ value, label, still }) {
+// One unit of the countdown: the old number tips back and the new one swings up, like a split-flap board.
+// Memoised, so a tick re-renders only the units that changed.
+const Unit = memo(function Unit({ value, label, still, lead }) {
   const v = String(value).padStart(2, "0");
   return (
-    <div className="flex min-w-0 flex-1 flex-col items-center">
-      <div className="relative grid h-16 w-full max-w-[88px] place-items-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-ink-800 to-ink-950 sm:h-20">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent" />
+    <div className="min-w-0">
+      <div className="relative overflow-hidden [perspective:500px]">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span
             key={v}
-            initial={still ? false : { y: "-60%", opacity: 0, filter: "blur(4px)" }}
-            animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
-            exit={still ? undefined : { y: "60%", opacity: 0, filter: "blur(4px)" }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="font-display text-[28px] font-bold tabular-nums tracking-tight text-white sm:text-4xl"
+            initial={still ? false : { rotateX: -95, y: "45%", opacity: 0 }}
+            animate={{ rotateX: 0, y: 0, opacity: 1 }}
+            exit={still ? undefined : { rotateX: 95, y: "-45%", opacity: 0 }}
+            transition={{ duration: still ? 0 : 0.38, ease: [0.2, 0.9, 0.3, 1] }}
+            className={`block font-display text-[min(16.5cqw,5.5rem)] font-black leading-[0.95] tabular-nums sm:text-[7rem] ${lead ? "text-accent" : "text-white"}`}
           >
             {v}
           </motion.span>
         </AnimatePresence>
-        <div className="pointer-events-none absolute inset-x-2 top-1/2 h-px bg-black/40" />
       </div>
-      <div className="mt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-500">{label}</div>
+      <div className="mt-1 text-sm text-zinc-400">{label}</div>
     </div>
   );
 });
@@ -57,19 +56,15 @@ export default function LaunchCountdown({ target, skewMs = 0, onZero }) {
   }, [target, skewMs]);
 
   const p = partsUntil(target, now);
-  const sep = <span className="mt-4 font-display text-xl text-zinc-700 sm:mt-6 sm:text-2xl" aria-hidden="true">:</span>;
   // what a screen reader hears: changes once a minute, never on every tick
   const spoken = p.days || p.hours || p.minutes ? `${p.days} days, ${p.hours} hours and ${p.minutes} minutes left` : p.done ? "Launching now" : "Less than a minute left";
   return (
     <div role="timer" aria-label={spoken}>
-      <div className="flex items-start gap-1.5 sm:gap-3" aria-hidden="true">
-        <Unit value={p.days} label="Days" still={reduce} />
-        {sep}
-        <Unit value={p.hours} label="Hours" still={reduce} />
-        {sep}
-        <Unit value={p.minutes} label="Mins" still={reduce} />
-        {sep}
-        <Unit value={p.seconds} label="Secs" still={reduce} />
+      <div className="flex justify-between gap-2 sm:justify-start sm:gap-9" aria-hidden="true">
+        <Unit lead value={p.days} label={p.days === 1 ? "day" : "days"} still={reduce} />
+        <Unit value={p.hours} label="hours" still={reduce} />
+        <Unit value={p.minutes} label="min" still={reduce} />
+        <Unit value={p.seconds} label="sec" still={reduce} />
       </div>
     </div>
   );

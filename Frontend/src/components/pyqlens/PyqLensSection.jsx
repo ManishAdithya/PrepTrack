@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
-import { BarChart3, CalendarRange, Eye, Library, ListChecks, Repeat2, Rocket, Sparkles, Target, Upload } from "lucide-react";
+import { BarChart3, CalendarRange, Eye, Library, ListChecks, Repeat2, Target, Upload } from "lucide-react";
 import LaunchCountdown from "./LaunchCountdown.jsx";
-import { HintCard, LensMark } from "./PyqLensHint.jsx";
+import { HintCard } from "./PyqLensHint.jsx";
+import Processor from "./Processor.jsx";
 import { LAUNCH_AT, contributeUrl, getLensStatus, trackImpressionOnce, trackPyqLens } from "../../utils/pyqLens.js";
 
 // PYQ Lens × PrepTrack on the student dashboard (docs/PYQ_LENS.md).
@@ -19,7 +20,6 @@ const EXPECT = [
   { icon: ListChecks, title: "Personal Revision Checklist", text: "Organize and track your examination preparation." },
 ];
 
-
 const ease = [0.22, 1, 0.36, 1];
 const reveal = {
   hidden: { opacity: 0, y: 16 },
@@ -27,179 +27,123 @@ const reveal = {
 };
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } } };
 
-// Background: a faint grid fading out from the top-right, and one slow yellow glow
-function Backdrop({ reduce }) {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <div
-        className="absolute inset-0 opacity-[0.35]"
-        style={{
-          backgroundImage: "linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px)",
-          backgroundSize: "32px 32px",
-          maskImage: "radial-gradient(120% 80% at 85% 0%, black 0%, transparent 65%)",
-          WebkitMaskImage: "radial-gradient(120% 80% at 85% 0%, black 0%, transparent 65%)",
-        }}
-      />
-      <motion.div
-        className="absolute -right-24 -top-32 h-80 w-80 rounded-full sm:h-[28rem] sm:w-[28rem]"
-        style={{ background: "radial-gradient(circle, rgba(255,214,10,0.22) 0%, rgba(255,214,10,0) 65%)" }}
-        animate={reduce ? undefined : { x: [0, -30, 0], y: [0, 20, 0], scale: [1, 1.08, 1] }}
-        transition={reduce ? undefined : { duration: 14, repeat: Infinity, ease: "easeInOut" }}
-      />
-      {/* a thin light that sweeps along the top edge every few seconds */}
-      {!reduce && (
-        <motion.div
-          className="absolute top-0 h-px w-1/3 bg-gradient-to-r from-transparent via-accent to-transparent"
-          initial={{ left: "-35%" }}
-          animate={{ left: "110%" }}
-          transition={{ duration: 3.2, repeat: Infinity, repeatDelay: 5, ease: "easeInOut" }}
-        />
-      )}
-    </div>
-  );
-}
-
-function Badge({ children, pulse }) {
-  return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/[0.08] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-accent sm:text-[11px]">
-      {pulse && (
-        <span className="relative flex h-1.5 w-1.5">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />
-          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
-        </span>
-      )}
-      {children}
-    </span>
-  );
-}
-
-// The product lockup: "PrepTrack Intelligence", powered by PYQ Lens. The headline act of the card.
+// The product lockup, the headline act of the card: PrepTrack Intelligence, powered by PYQ Lens
 function Brand({ reduce }) {
   return (
-    <div className="flex items-center gap-4 sm:gap-5">
-      <span className="relative shrink-0">
-        <span className="absolute inset-[-14px] rounded-full bg-accent/25 blur-2xl" aria-hidden="true" />
-        <span className="relative hidden sm:block">
-          <LensMark size={64} reduce={reduce} />
-        </span>
-        <span className="relative sm:hidden">
-          <LensMark size={50} reduce={reduce} />
-        </span>
-      </span>
-      <div className="min-w-0">
-        <div className="font-display text-[30px] font-bold leading-[1.02] tracking-tight text-white sm:text-[44px]">
-          PrepTrack{" "}
-          <motion.span
-            className="inline-block bg-clip-text text-transparent"
-            style={{
-              backgroundImage: "linear-gradient(110deg, #E6B800 0%, #FFD60A 30%, #FFF6C2 48%, #FFD60A 62%, #E6B800 100%)",
-              backgroundSize: "220% 100%",
-              backgroundPosition: "100% 0",
-              filter: "drop-shadow(0 0 22px rgba(255,214,10,0.35))",
-            }}
-            animate={reduce ? undefined : { backgroundPosition: ["100% 0", "-120% 0"] }}
-            transition={reduce ? undefined : { duration: 3.6, repeat: Infinity, repeatDelay: 2.4, ease: "easeInOut" }}
-          >
-            Intelligence
-          </motion.span>
-        </div>
-        <div className="mt-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500 sm:text-xs">
-          Powered by
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/[0.1] px-2.5 py-1 normal-case tracking-normal text-accent shadow-[0_0_18px_-4px_rgba(255,214,10,0.5)]">
-            <Sparkles size={12} aria-hidden="true" />
-            <span className="font-display text-[13px] font-bold sm:text-sm">PYQ Lens</span>
-          </span>
-        </div>
+    <motion.div variants={reveal}>
+      <div className="font-display font-black uppercase leading-[0.9] text-white">
+        <span className="block text-[min(9.6cqw,3.9rem)]">PrepTrack</span>
+        <motion.span
+          className="-ml-[0.02em] block w-fit bg-clip-text pb-[0.04em] mt-[0.05em] text-[min(15cqw,6.9rem)] text-transparent"
+          style={{
+            backgroundImage: "linear-gradient(110deg, #FFD60A 0%, #FFD60A 38%, #FFF6C2 50%, #FFD60A 62%, #FFD60A 100%)",
+            backgroundSize: "220% 100%",
+            backgroundPosition: "100% 0",
+          }}
+          animate={reduce ? undefined : { backgroundPosition: ["100% 0", "-120% 0"] }}
+          transition={reduce ? undefined : { duration: 2.6, repeat: Infinity, repeatDelay: 3.4, ease: "easeInOut" }}
+        >
+          Intelligence
+        </motion.span>
       </div>
+      <div className="mt-2 text-sm text-zinc-300">
+        Powered by <span className="font-display text-lg font-extrabold text-accent">PYQ Lens</span>
+      </div>
+    </motion.div>
+  );
+}
+
+// Top of every state: the lockup and the message, beside (on phones, below) the live processor
+function Hero({ mode, status, title, soft, children, reduce }) {
+  return (
+    <div className="relative lg:min-h-[600px]">
+      <Processor mode={mode} className="relative h-[380px] sm:h-[440px] lg:absolute lg:inset-0 lg:h-auto" />
+      {/* keeps the words readable where the board runs behind them */}
+      <div className="pointer-events-none absolute inset-0 hidden lg:block" style={{ background: "linear-gradient(90deg, #02110e 0%, rgba(2,17,14,0.94) 34%, rgba(2,17,14,0) 60%)" }} aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-x-0 top-[260px] h-[120px] bg-gradient-to-b from-transparent to-ink-900 sm:top-[320px] lg:hidden" aria-hidden="true" />
+      <motion.div variants={stagger} className="relative -mt-10 px-5 sm:px-8 lg:mt-0 pb-10 lg:max-w-[640px] lg:pt-10">
+        <Brand reduce={reduce} />
+        <motion.p variants={reveal} className="mt-7 flex items-center gap-2.5 text-sm font-semibold text-accent">
+          <span className="relative flex h-2 w-2" aria-hidden="true">
+            {!reduce && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />}
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+          </span>
+          {status}
+        </motion.p>
+        <motion.h2 variants={reveal} className="mt-2 text-balance font-display text-4xl font-extrabold leading-[1.04] text-white sm:text-5xl">
+          {title}
+          {soft && <span className="block text-zinc-400">{soft}</span>}
+        </motion.h2>
+        <motion.p variants={reveal} className="mt-4 max-w-[29rem] text-[15px] leading-relaxed text-zinc-300">{children}</motion.p>
+      </motion.div>
     </div>
   );
 }
 
+// What it will do: six outputs wired to one line. The current runs along it as the list comes into view,
+// down the left side on phones, along the top of each row on wider screens.
 function Expectations({ reduce }) {
+  const view = { once: true, margin: "0px 0px -12% 0px" };
   return (
-    <motion.section variants={reveal} aria-labelledby="pyq-expect">
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <h3 id="pyq-expect" className="font-display text-lg font-bold text-white">What to expect</h3>
-        <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Upcoming</span>
-      </div>
-      <motion.ul variants={stagger} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {EXPECT.map(({ icon: Icon, title, text }) => (
-          <motion.li
-            key={title}
-            variants={reveal}
-            whileHover={reduce ? undefined : { y: -3 }}
-            className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-ink-900/80 p-4 transition-colors hover:border-accent/40"
-          >
-            <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: "radial-gradient(80% 60% at 0% 0%, rgba(255,214,10,0.08), transparent 70%)" }} />
-            <div className="relative flex items-start gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent">
-                <Icon size={17} aria-hidden="true" />
+    <section aria-labelledby="pyq-expect" className="px-5 sm:px-8">
+      <h3 id="pyq-expect" className="font-display text-4xl font-black text-white sm:text-5xl">What to expect</h3>
+      <ul className="mt-7 grid sm:grid-cols-2 lg:grid-cols-3">
+        {EXPECT.map(({ icon: Icon, title, text }, i) => {
+          const wire = reduce ? {} : { initial: { scaleX: 0, scaleY: 0 }, whileInView: { scaleX: 1, scaleY: 1 }, viewport: view, transition: { duration: 0.55, delay: (i % 3) * 0.28, ease: "easeInOut" } };
+          return (
+            <li key={title} className="group relative pb-8 pl-9 sm:pb-9 sm:pl-0 sm:pr-7 sm:pt-9">
+              <span className="absolute bottom-0 left-[7px] top-2 w-0.5 bg-white/10 group-last:hidden sm:inset-x-0 sm:bottom-auto sm:top-[7px] sm:h-0.5 sm:w-auto sm:group-last:block" aria-hidden="true">
+                <motion.span {...wire} className="absolute inset-0 origin-top-left bg-accent/70" />
               </span>
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-white">{title}</div>
-                <p className="mt-0.5 text-[13px] leading-relaxed text-zinc-400">{text}</p>
+              <motion.span
+                {...(reduce ? {} : { initial: { scale: 0.4, opacity: 0.2 }, whileInView: { scale: 1, opacity: 1 }, viewport: view, transition: { delay: (i % 3) * 0.28 + 0.1, type: "spring", stiffness: 420, damping: 18 } })}
+                className="absolute left-0 top-0.5 h-4 w-4 rounded-full border-2 border-accent bg-ink-900 shadow-[0_0_14px_rgba(255,214,10,0.55)] transition-colors group-hover:bg-accent sm:top-0"
+                aria-hidden="true"
+              />
+              <div className="flex items-center gap-2.5 font-display text-2xl font-extrabold leading-tight text-white">
+                <Icon size={20} className="shrink-0 text-accent" aria-hidden="true" />
+                {title}
               </div>
-            </div>
-          </motion.li>
-        ))}
-      </motion.ul>
-    </motion.section>
+              <p className="mt-1.5 max-w-[19rem] text-[15px] leading-relaxed text-zinc-300">{text}</p>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
 function Contribute({ onContribute }) {
   return (
-    <motion.section variants={reveal} className="relative overflow-hidden rounded-2xl border border-accent/25 bg-gradient-to-br from-accent/[0.10] via-accent/[0.03] to-transparent p-5 sm:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h3 className="font-display text-lg font-bold text-white">Better preparation starts with better contributions.</h3>
-          <p className="mt-1 max-w-xl text-sm leading-relaxed text-zinc-300">
-            Have previous-year question papers? Share them with your classmates and help us build a more comprehensive analysis for everyone.
-          </p>
-        </div>
-        <button onClick={onContribute} className="btn-primary shrink-0 self-start sm:self-center">
-          <Upload size={16} aria-hidden="true" /> Contribute PYQs
-        </button>
+    <section className="mx-5 flex flex-col gap-5 border-t border-white/10 pt-7 sm:mx-8 lg:flex-row lg:items-center lg:justify-between">
+      <div className="min-w-0">
+        <h3 className="text-balance font-display text-3xl font-extrabold leading-tight text-white">Better preparation starts with better contributions.</h3>
+        <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-zinc-300">
+          Have previous-year question papers? Share them with your classmates and help us build a more comprehensive analysis for everyone.
+        </p>
       </div>
-    </motion.section>
+      <button onClick={onContribute} className="btn-primary shrink-0 self-start lg:self-center">
+        <Upload size={16} aria-hidden="true" /> Contribute PYQs
+      </button>
+    </section>
   );
 }
 
 function Teaser({ status, skewMs, onZero, onContribute, reduce }) {
   return (
     <>
-      <div className="grid gap-8 lg:grid-cols-[1.05fr,1fr] lg:items-start lg:gap-10">
-        <motion.div variants={stagger} className="min-w-0">
-          <motion.div variants={reveal}>
-            <Brand reduce={reduce} />
-          </motion.div>
-          <motion.div variants={reveal} className="mt-7">
-            <Badge pulse={!reduce}>Coming soon · Exclusive to PrepTrack</Badge>
-          </motion.div>
-          <motion.h2 variants={reveal} className="mt-4 font-display text-[26px] font-bold leading-[1.08] tracking-tight text-white sm:text-[34px]">
-            Know what to study.
-            <br />
-            <span className="text-zinc-400">Know what to prioritize.</span>
-          </motion.h2>
-          <motion.p variants={reveal} className="mt-4 max-w-xl text-[15px] leading-relaxed text-zinc-300">
-            Introducing intelligent previous-year question paper analysis, exclusively for your mid-semester and end-semester examinations. Discover frequently repeated questions, important topics, historical examination patterns and smarter revision priorities, all within PrepTrack.
-          </motion.p>
-        </motion.div>
-
-        <motion.div variants={reveal} className="min-w-0 rounded-3xl border border-white/[0.08] bg-black/40 p-4 backdrop-blur-sm sm:p-6">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-400">
-            <Rocket size={14} className="text-accent" aria-hidden="true" />
-            Launching on January 25th, 2027
-          </div>
-          <div className="mt-4">
-            <LaunchCountdown target={Date.parse(status.launchAt) || LAUNCH_AT} skewMs={skewMs} onZero={onZero} />
-          </div>
-          <p className="mt-5 border-t border-white/[0.06] pt-4 font-display text-base font-semibold text-white">
-            Don't just study harder. <span className="text-accent">Study smarter.</span>
-          </p>
-        </motion.div>
-      </div>
-
+      <Hero mode="teaser" status="Coming soon, exclusive to PrepTrack" title="Know what to study." soft="Know what to prioritize." reduce={reduce}>
+        Introducing intelligent previous-year question paper analysis, exclusively for your mid-semester and end-semester examinations. Discover frequently repeated questions, important topics, historical examination patterns and smarter revision priorities, all within PrepTrack.
+      </Hero>
+      <section className="border-y border-white/10 bg-ink-950/60 px-5 py-7 sm:px-8 lg:flex lg:items-end lg:justify-between lg:gap-10">
+        <div>
+          <p className="mb-3 text-[15px] font-semibold text-white">Launching on January 25th, 2027</p>
+          <LaunchCountdown target={Date.parse(status.launchAt) || LAUNCH_AT} skewMs={skewMs} onZero={onZero} />
+        </div>
+        <p className="mt-6 text-balance font-display text-3xl font-extrabold leading-[1.05] text-white sm:text-4xl lg:mb-6 lg:max-w-[15rem] lg:text-right">
+          Don't just study harder. <span className="text-accent">Study smarter.</span>
+        </p>
+      </section>
       <Expectations reduce={reduce} />
       <Contribute onContribute={onContribute} />
     </>
@@ -210,20 +154,9 @@ function Teaser({ status, skewMs, onZero, onContribute, reduce }) {
 function Launching({ onContribute, reduce }) {
   return (
     <>
-      <motion.div variants={stagger} className="max-w-2xl">
-        <motion.div variants={reveal}>
-          <Brand reduce={reduce} />
-        </motion.div>
-        <motion.div variants={reveal} className="mt-7">
-          <Badge pulse={!reduce}>Launching shortly · Exclusive to PrepTrack</Badge>
-        </motion.div>
-        <motion.h2 variants={reveal} className="mt-4 font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
-          The final checks are underway.
-        </motion.h2>
-        <motion.p variants={reveal} className="mt-3 text-[15px] leading-relaxed text-zinc-300">
-          PYQ Lens will open here as soon as it's ready. Every analysis is checked before you see it, so it's worth the short wait. Nothing for you to do — this card updates on its own.
-        </motion.p>
-      </motion.div>
+      <Hero mode="launching" status="Launching shortly, exclusive to PrepTrack" title="The final checks are underway." reduce={reduce}>
+        PYQ Lens will open here as soon as it's ready. Every analysis is checked before you see it, so it's worth the short wait. Nothing for you to do: this card updates on its own.
+      </Hero>
       <Contribute onContribute={onContribute} />
     </>
   );
@@ -234,20 +167,9 @@ function Launching({ onContribute, reduce }) {
 function Live({ onContribute, reduce }) {
   return (
     <>
-      <motion.div variants={stagger} className="max-w-2xl">
-        <motion.div variants={reveal}>
-          <Brand reduce={reduce} />
-        </motion.div>
-        <motion.div variants={reveal} className="mt-7">
-          <Badge pulse={!reduce}>Now live · Exclusive to PrepTrack</Badge>
-        </motion.div>
-        <motion.h2 variants={reveal} className="mt-4 font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
-          PYQ Lens is here.
-        </motion.h2>
-        <motion.p variants={reveal} className="mt-3 text-[15px] leading-relaxed text-zinc-300">
-          Subject analyses appear here as soon as each one has been verified.
-        </motion.p>
-      </motion.div>
+      <Hero mode="live" status="Now live, exclusive to PrepTrack" title="PYQ Lens is here." reduce={reduce}>
+        Subject analyses appear here as soon as each one has been verified.
+      </Hero>
       <Contribute onContribute={onContribute} />
     </>
   );
@@ -349,22 +271,19 @@ export default function PyqLensSection({ semester, preview }) {
       initial="hidden"
       animate="show"
       aria-label="PrepTrack Intelligence, powered by PYQ Lens"
-      className="relative overflow-hidden rounded-3xl border border-white/10 bg-ink-950 p-5 sm:p-8"
+      style={{ containerType: "inline-size" }}
+      className="volt current current-on relative overflow-hidden rounded-3xl border border-white/10 bg-ink-900"
     >
-      <Backdrop reduce={reduce} />
       {status.preview && (
-        <div className="relative mb-4 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-zinc-300">
+        <div className="relative z-10 flex items-center gap-2 border-b border-white/10 bg-ink-950/80 px-5 py-2.5 text-xs text-zinc-300 sm:px-8">
           <Eye size={14} className="text-accent" aria-hidden="true" />
           Owner preview of the “{status.state}” state. Students see what the server decides.
         </div>
       )}
-      <div className="relative space-y-8 sm:space-y-10">
+      <div className="relative space-y-10 sm:space-y-12 [&>div+section]:!mt-0">
         <Body status={status} skewMs={skewMs} onZero={onZero} onContribute={contribute} reduce={reduce} />
       </div>
-      <div className="relative mt-6 flex items-center gap-1.5 text-[11px] text-zinc-600">
-        <Sparkles size={12} aria-hidden="true" />
-        Patterns from past papers, not predictions. Cover the whole syllabus first.
-      </div>
+      <p className="relative px-5 pb-6 pt-7 text-sm text-zinc-400 sm:px-8">Patterns from past papers, not predictions. Cover the whole syllabus first.</p>
     </motion.section>
   );
 }

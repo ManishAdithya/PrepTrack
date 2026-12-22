@@ -6,16 +6,17 @@ import { container } from "../ui/motion.js";
 import { ACCENT, AXIS, GRID, SERIES, dateTime, fmtPct, shortDay, useAnalytics } from "./theme.js";
 import { EmptyNote, InfoTip, LoadError, Metric, Panel, TabBar, Tip } from "./ui.jsx";
 import { TabSkeleton } from "./AdoptionTab.jsx";
+import { ScrollTable } from "../ui/ScrollRow.jsx";
 
 const legendText = (v) => <span className="text-xs text-zinc-300">{v}</span>;
 
 // one hue (brand yellow), light -> strong with the retention value; text stays in text ink
-const heat = (v) => (v === null || v === undefined ? "transparent" : `rgba(255, 214, 10, ${0.08 + (Math.min(v, 100) / 100) * 0.62})`);
+const heat = (v) => (v === null || v === undefined ? "transparent" : `rgba(255, 178, 112, ${0.08 + (Math.min(v, 100) / 100) * 0.62})`);
 
 function CohortHeatmap({ table, checkpoints, mode }) {
   if (!table.cohorts.length) return <EmptyNote>No registrations yet.</EmptyNote>;
   return (
-    <div className="overflow-x-auto">
+    <ScrollTable>
       <table className="w-full min-w-[560px] border-separate border-spacing-[2px] text-sm">
         <thead className="text-[11px] uppercase tracking-wider text-zinc-500">
           <tr>
@@ -69,7 +70,7 @@ function CohortHeatmap({ table, checkpoints, mode }) {
           </tr>
         </tbody>
       </table>
-    </div>
+    </ScrollTable>
   );
 }
 

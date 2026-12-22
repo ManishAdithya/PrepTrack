@@ -8,6 +8,7 @@ import Segmented from "../ui/Segmented.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { ACCENT, STATUS, ago, dateTime } from "./theme.js";
 import { EmptyNote, LoadError, Panel, Stat, TabBar } from "./ui.jsx";
+import { ScrollTable } from "../ui/ScrollRow.jsx";
 
 // Owner dashboard → External Analytics Integration: a read-only report an authorised assistant
 // fetches with its own token (never the owner's sign-in). Tokens are shown once, on creation.
@@ -152,7 +153,7 @@ export default function ReportingTab() {
         tip="The assistant sends its own token in the Authorization header. That token can only read the report: it can't sign in, open this dashboard or change anything. Revoke it here at any time."
       >
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/[0.06] bg-ink-900 p-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1 text-sm font-semibold text-white">
+          <span className="inline-flex items-center gap-1.5 rounded-[3px] border border-white/10 px-3 py-1 text-sm font-semibold text-white">
             <Dot color={look.color} /> {look.label}
           </span>
           <span className="text-xs text-zinc-400">{look.note}</span>
@@ -296,7 +297,7 @@ export default function ReportingTab() {
 
       <Panel title="Recent access" sub="Every request to the report, accepted or refused. Tokens are never logged; addresses are masked">
         {d.accessLog.length ? (
-          <div className="overflow-x-auto">
+          <ScrollTable>
             <table className="w-full min-w-[560px] text-left text-xs">
               <thead className="text-zinc-500">
                 <tr>
@@ -327,7 +328,7 @@ export default function ReportingTab() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollTable>
         ) : (
           <EmptyNote>No requests yet.</EmptyNote>
         )}

@@ -7,8 +7,8 @@ export default function ProgressRing({
   size = 180,
   stroke = 14,
   label = "",
-  from = "#FFD60A",
-  to = "#FFD60A",
+  from = "#FFB270",
+  to = "#FFB270",
   children,
 }) {
   const id = useId();

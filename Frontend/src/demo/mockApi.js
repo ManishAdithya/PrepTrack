@@ -15,41 +15,66 @@ const student = {
   _id: "u1",
   name: "Aditi Rao",
   email: "aditi.rao@college.edu",
-  rollNumber: "AM.SC.U4CSE23140",
-  branch: "CSE",
+  rollNumber: "AM.EN.U4EEE23140",
+  branch: "EEE",
   role: "student",
   phone: "",
   year: "3rd Year",
+  batch: 2024,
 };
 
 const admin = {
   _id: "a1",
   name: "Dr. Meera Krishnan",
   email: "admin@college.edu",
-  branch: "CSE",
+  branch: "EEE",
   role: "admin",
 };
 
 const users = [
   student,
-  { _id: "u2", name: "Rohan Mehta", email: "rohan.m@college.edu", branch: "CSE", rollNumber: "AM.SC.U4CSE23118" },
-  { _id: "u3", name: "Priya Nair", email: "priya.n@college.edu", branch: "CSE", rollNumber: "AM.SC.U4CSE23131" },
-  { _id: "u4", name: "Karthik Raj", email: "karthik.r@college.edu", branch: "CSE", rollNumber: "AM.SC.U4CSE22109" },
-  { _id: "u5", name: "Sneha Reddy", email: "sneha.r@college.edu", branch: "CSE", rollNumber: "AM.SC.U4CSE23152" },
-  { _id: "u6", name: "Arjun Menon", email: "arjun.m@college.edu", branch: "CSE", rollNumber: "AM.SC.U4CSE24104" },
-  { _id: "u7", name: "Diya Patel", email: "diya.p@college.edu", branch: "CSE", rollNumber: "AM.SC.U4CSE23107" },
-  { _id: "u8", name: "Vikram Singh", email: "vikram.s@college.edu", branch: "CSE", rollNumber: "AM.SC.U4CSE22121" },
+  { _id: "u2", name: "Rohan Mehta", email: "rohan.m@college.edu", branch: "EEE", rollNumber: "AM.EN.U4EEE23118" },
+  { _id: "u3", name: "Priya Nair", email: "priya.n@college.edu", branch: "EEE", rollNumber: "AM.EN.U4EEE23131" },
+  { _id: "u4", name: "Karthik Raj", email: "karthik.r@college.edu", branch: "EEE", rollNumber: "AM.EN.U4EEE22109" },
+  { _id: "u5", name: "Sneha Reddy", email: "sneha.r@college.edu", branch: "EEE", rollNumber: "AM.EN.U4EEE23152" },
+  { _id: "u6", name: "Arjun Menon", email: "arjun.m@college.edu", branch: "EEE", rollNumber: "AM.EN.U4EEE24104" },
+  { _id: "u7", name: "Diya Patel", email: "diya.p@college.edu", branch: "EEE", rollNumber: "AM.EN.U4EEE23107" },
+  { _id: "u8", name: "Vikram Singh", email: "vikram.s@college.edu", branch: "EEE", rollNumber: "AM.EN.U4EEE22121" },
 ].map((u) => ({ role: "student", ...u }));
 
 // the demo admin is a student moderator, listed with everyone else
-users.push({ ...admin, rollNumber: "AM.SC.U4CSE22001" });
+users.push({ ...admin, rollNumber: "AM.EN.U4EEE22001" });
 
 // Same defaults as Backend/config/community.js, with a sample college domain
-const RULES = { emailDomain: "college.edu", branches: ["CSE"], trustedXp: 150, approveUpvotes: 3, hideReports: 3 };
+const RULES = { emailDomain: "college.edu", branches: ["EEE"], trustedXp: 150, approveUpvotes: 3, hideReports: 3 };
 const POINTS = { pyq: 15, note: 10, ppt: 8 };
 const branchFromRoll = (roll) => String(roll || "").toUpperCase().match(/([A-Z]{2,5})\d{5}$/)?.[1] || null;
 
+// S6 subjects, with enough sample uploads that every tower on the dashboard has its own height
+const subjects = [
+  ["sub1", "Power Systems II", "19EEE311", 11],
+  ["sub2", "Electrical Machines II", "19EEE312", 8],
+  ["sub3", "Signals and Systems", "19EEE313", 5],
+  ["sub4", "Power Electronics", "19EEE314", 3],
+  ["sub5", "Microcontrollers", "19EEE315", 2],
+  ["sub6", "Control Systems", "19EEE316", 0],
+].map(([_id, name, code, extra]) => ({ _id, name, code, semester: 6, extra }));
+const subjectOf = (title) => subjects.find((s) => title.startsWith(s.name));
+const fillers = subjects.flatMap((s) =>
+  Array.from({ length: s.extra }, (_, i) => ({
+    title: `${s.name} – ${["Unit notes", "PYQ paper", "Lecture slides"][i % 3]} ${1 + Math.floor(i / 3)}`,
+    type: ["note", "pyq", "ppt"][i % 3], uploadedBy: ["Rohan Mehta", "Priya Nair", "Sneha Reddy", "Aditi Rao"][i % 4], status: "approved", by: "trusted", votes: 3 + ((i * 5) % 11), days: -14 - i * 3,
+  }))
+);
+const exam = (days, subject, type, more = {}) => ({ _id: nextId(), subject, type, date: at(days, 0.6), createdBy: "Dr. Meera Krishnan", ...more });
+
 const db = {
+  exams: [
+    exam(6, "Power Systems II", "Mid-term", { maxMarks: 50, durationMinutes: 90, venue: "Room 204", details: "Units 1 to 3. Bring a scientific calculator." }),
+    exam(9, "Control Systems", "Mid-term", { maxMarks: 50, durationMinutes: 90 }),
+    exam(13, "Power Electronics", "Quiz", { maxMarks: 20 }),
+  ],
+
   leaderboard: [
     { studentId: "u2", score: 410, contributions: 31, flagged: false },
     { studentId: "u3", score: 355, contributions: 27, flagged: false },
@@ -62,18 +87,19 @@ const db = {
   ],
 
   materials: [
-    { title: "Operating Systems – Unit 3: Memory Management", type: "note", uploadedBy: "Rohan Mehta", status: "approved", by: "trusted", votes: 12, days: -1 },
-    { title: "Computer Networks – Subnetting Practice Set", type: "pyq", uploadedBy: "Arjun Menon", status: "pending", votes: 2, days: -1.5 },
-    { title: "DBMS – Previous Year Questions (2021–2025)", type: "pyq", uploadedBy: "Priya Nair", status: "approved", by: "trusted", votes: 18, days: -2 },
-    { title: "Computer Networks – TCP/IP Slides", type: "ppt", uploadedBy: "Sneha Reddy", status: "approved", by: "community", votes: 7, days: -3 },
-    { title: "Design & Analysis of Algorithms – DP Cheatsheet", type: "note", uploadedBy: "Aditi Rao", status: "approved", by: "moderator", votes: 5, days: -4 },
-    { title: "Software Engineering – UML Diagrams Guide", type: "ppt", uploadedBy: "Diya Patel", status: "revision", votes: 1, days: -6 },
-    { title: "Theory of Computation – PYQ Solutions", type: "pyq", uploadedBy: "Rohan Mehta", status: "approved", by: "trusted", votes: 9, days: -8 },
-    { title: "Compiler Design – Parsing Techniques", type: "note", uploadedBy: "Priya Nair", status: "approved", by: "trusted", votes: 6, days: -10 },
-    { title: "Machine Learning – Unit 1 Handwritten Notes", type: "note", uploadedBy: "Aditi Rao", status: "approved", by: "community", votes: 4, days: -12 },
-    { title: "Discrete Maths – Graph Theory Notes", type: "note", uploadedBy: "Karthik Raj", status: "pending", votes: 0, days: -2 },
-    { title: "OS Textbook (full PDF scan)", type: "note", uploadedBy: "Vikram Singh", status: "reported", votes: 0, days: -3,
+    { title: "Power Systems II – Unit 3: Load Flow Notes", type: "note", uploadedBy: "Rohan Mehta", status: "approved", by: "trusted", votes: 12, days: -1 },
+    { title: "Control Systems – Root Locus Practice Set", type: "pyq", uploadedBy: "Arjun Menon", status: "pending", votes: 2, days: -1.5 },
+    { title: "Electrical Machines II – Previous Year Questions (2021–2025)", type: "pyq", uploadedBy: "Priya Nair", status: "approved", by: "trusted", votes: 18, days: -2 },
+    { title: "Power Electronics – Converter Slides", type: "ppt", uploadedBy: "Sneha Reddy", status: "approved", by: "community", votes: 7, days: -3 },
+    { title: "Signals and Systems – Transform Cheatsheet", type: "note", uploadedBy: "Aditi Rao", status: "approved", by: "moderator", votes: 5, days: -4 },
+    { title: "Microcontrollers – 8051 Interfacing Guide", type: "ppt", uploadedBy: "Diya Patel", status: "revision", votes: 1, days: -6 },
+    { title: "Power Systems II – PYQ Solutions", type: "pyq", uploadedBy: "Rohan Mehta", status: "approved", by: "trusted", votes: 9, days: -8 },
+    { title: "Signals and Systems – Z-transform Notes", type: "note", uploadedBy: "Priya Nair", status: "approved", by: "trusted", votes: 6, days: -10 },
+    { title: "Electrical Machines II – Unit 1 Handwritten Notes", type: "note", uploadedBy: "Aditi Rao", status: "approved", by: "community", votes: 4, days: -12 },
+    { title: "Control Systems – Bode Plot Notes", type: "note", uploadedBy: "Karthik Raj", status: "pending", votes: 0, days: -2 },
+    { title: "Power Systems Textbook (full PDF scan)", type: "note", uploadedBy: "Vikram Singh", status: "reported", votes: 0, days: -3,
       reports: ["Copyrighted or paid material", "Copyrighted or paid material", "Unreadable / low quality"] },
+    ...fillers,
     { title: "Random lecture photos", type: "ppt", uploadedBy: "Vikram Singh", status: "rejected", votes: 0, days: -5 },
   ].map((m) => {
     const uploader = users.find((u) => u.name === m.uploadedBy);
@@ -82,7 +108,10 @@ const db = {
       _id: nextId(),
       title: m.title,
       type: m.type,
-      branch: "CSE",
+      semester: 6,
+      subjectId: subjectOf(m.title)?._id || null,
+      subject: subjectOf(m.title)?.name || "",
+      branch: "EEE",
       uploadedBy: m.uploadedBy,
       uploaderId: uploader?._id,
       status: m.status,
@@ -100,7 +129,7 @@ const db = {
 
   notifications: [
     { message: "End-semester exam timetable is out! Check the exam cell portal and plan your revision.", priority: true, audience: "All Users", days: -0.2 },
-    { message: "New PYQ bundle for DBMS has been approved and is now live in Study Materials.", priority: false, audience: "CSE", days: -1 },
+    { message: "New PYQ bundle for Electrical Machines has been approved and is now live in Study Materials.", priority: false, audience: "EEE", days: -1 },
     { message: "Hackathon registrations close this Friday – team up in the Forum!", priority: false, audience: "All Users", days: -3 },
     { message: "Library will stay open till midnight during exam week.", priority: false, audience: "All Users", days: -5 },
   ].map((n) => ({
@@ -115,7 +144,7 @@ const db = {
 
   progress: {
     userId: "u1",
-    branch: "CSE",
+    branch: "EEE",
     progressPercent: 78,
     confidence: "Medium",
     prepSubjects: [
@@ -186,7 +215,7 @@ const db = {
     title: d.title,
     body: "",
     author: d.author,
-    branch: "CSE",
+    branch: "EEE",
     tags: d.tags,
     comments: d.comments.map((c, i) => ({ ...c, createdAt: at(d.days + (i + 1) * 0.05) })),
     commentsCount: d.comments.length,
@@ -432,6 +461,7 @@ const routes = [
       branch: u.branch,
       email: u.email,
       rollNumber: u.rollNumber,
+      batch: u.batch,
     };
   }],
   ["get", /^\/auth\/rules$/, () => RULES],
@@ -439,7 +469,7 @@ const routes = [
     const email = String(body.email || "").toLowerCase();
     if (RULES.emailDomain && !email.endsWith(`@${RULES.emailDomain}`)) throw new HttpError(403, `Please use your college email (@${RULES.emailDomain}).`);
     const branch = branchFromRoll(body.rollNumber);
-    if (!branch) throw new HttpError(400, "That roll number doesn't look right (e.g. AM.SC.U4CSE23140).");
+    if (!branch) throw new HttpError(400, "That roll number doesn't look right (e.g. AM.EN.U4EEE23140).");
     if (!RULES.branches.includes(branch)) throw new HttpError(403, `PrepTrack is currently open to ${RULES.branches.join(", ")} students only.`);
     return { message: "User registered successfully", user: { id: nextId(), name: body.name, email, branch, role: "student" } };
   }],
@@ -589,8 +619,16 @@ const routes = [
     return { message: "Result uploaded successfully", result };
   }],
 
-  ["get", /^\/leaderboard$/, () =>
+  ["get", /^\/subjects$/, () => subjects.map((x) => ({ ...x, uploads: db.materials.filter((m) => m.subjectId === x._id).length }))],
+  ["get", /^\/exams$/, () => db.exams],
+  ["post", /^\/exams$/, (_, body, me) => {
+    const e = { _id: nextId(), createdBy: me.name, ...body };
+    db.exams.push(e);
+    return e;
+  }],
+  ["get", /^\/leaderboard$/, (_, __, me) =>
     leaderboardRows().map((r) => ({
+      isMe: r.studentId === me._id || undefined,
       name: r.user.name,
       branch: r.user.branch,
       contributions: r.contributions,

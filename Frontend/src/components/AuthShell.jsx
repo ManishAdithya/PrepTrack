@@ -1,57 +1,64 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BookOpen, CalendarClock, MessagesSquare, Sparkles, Trophy } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 import { Brand } from "./NavSidebar.jsx";
-import AuroraBackground from "./AuroraBackground.jsx";
+import CircuitCity from "./CircuitCity.jsx";
 
-const features = [
-  { icon: BookOpen, text: "Notes, slides and PYQs from your class" },
-  { icon: CalendarClock, text: "Exam dates with a live countdown" },
-  { icon: MessagesSquare, text: "Ask doubts in your class forum" },
-  { icon: Trophy, text: "Earn XP for sharing, climb the ranks" },
+// What the class shares, as towers on the board
+export const SHOWCASE = [
+  { id: "notes", code: "NOTES", label: "Notes", floors: 7 },
+  { id: "pyq", code: "PYQ", label: "Previous papers", floors: 8, hot: true },
+  { id: "slides", code: "PPT", label: "Slides", floors: 5 },
+  { id: "forum", code: "ASK", label: "Class forum", floors: 4 },
+  { id: "exams", code: "EXAM", label: "Exam countdown", floors: 3 },
+  { id: "ranks", code: "XP", label: "Ranks", floors: 2 },
 ];
 
-// Frame for the login and signup pages: a bold statement on desktop, just the form on phones
-export default function AuthShell({ children }) {
-  return (
-    <div className="relative min-h-screen text-zinc-100">
-      <AuroraBackground />
-      <Link
-        to="/about"
-        className="group absolute right-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3.5 py-1.5 text-xs font-semibold text-accent transition hover:border-accent/60 hover:bg-accent/15 sm:right-6 sm:top-5 sm:text-sm"
-      >
-        <Sparkles size={14} aria-hidden="true" />
-        Wanna know what PrepTrack does?
-        <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-      </Link>
-      <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-4 pb-8 pt-20 lg:grid-cols-2 lg:px-8">
-        <div className="hidden lg:block">
-          <Brand subtitle="EEE · Amrita" />
-          <h1 className="mt-12 text-6xl font-bold uppercase leading-[0.95] tracking-tight text-white">
-            Prepare.
-            <br />
-            Share.
-            <br />
-            <span className="text-accent">Score.</span>
-          </h1>
-          <ul className="mt-10 space-y-3">
-            {features.map((f) => (
-              <li key={f.text} className="flex items-center gap-3 text-zinc-400">
-                <f.icon size={17} className="text-accent" />
-                {f.text}
-              </li>
-            ))}
-          </ul>
-        </div>
+const lines = ["Your class,", "wired in."];
 
-        <div className="mx-auto w-full max-w-md">
-          <div className="mb-8 flex justify-center lg:hidden">
-            <Brand subtitle="EEE · Amrita" />
-          </div>
-          <div className="rounded-2xl border border-white/[0.08] bg-ink-800 p-6 sm:p-8">{children}</div>
-          <div className="mt-6 text-center text-xs text-zinc-600">PrepTrack · by students, for students</div>
-        </div>
+// Frame for the login and signup pages: the live 3D board behind, the form on the left.
+// On phones the board sits on top and the form follows.
+export default function AuthShell({ children }) {
+  const wide = typeof window !== "undefined" && window.innerWidth >= 1024;
+  const view = useMemo(() => (wide ? { radius: 9.6, shift: [0.23, 0.04] } : { radius: 9.2, shift: [0, 0.04], elevation: 36 }), [wide]);
+  return (
+    <div className="relative min-h-screen overflow-x-clip bg-ink-950 text-zinc-100">
+      <div className="absolute inset-x-0 top-0 h-[400px] lg:fixed lg:inset-0 lg:h-auto" aria-hidden="true">
+        <CircuitCity nodes={SHOWCASE} view={view} labels={false} fade={false} className="h-full" />
+        <div className="absolute inset-0 bg-gradient-to-b from-ink-950/70 via-transparent to-ink-950 lg:hidden" />
+        <div className="absolute inset-0 hidden lg:block" style={{ background: "linear-gradient(90deg, #031713 0%, rgba(3,23,19,0.94) 30%, rgba(3,23,19,0) 58%)" }} />
       </div>
+
+      <header className="relative z-10 flex items-center justify-between gap-3 px-4 pt-5 sm:px-8 lg:px-12 lg:pt-8">
+        <Brand subtitle="EEE · Amrita" />
+        <Link to="/about" className="group inline-flex items-center gap-1.5 rounded-lg bg-ink-950/60 px-3 py-2 text-sm font-semibold text-white backdrop-blur-sm transition hover:text-accent">
+          <span className="sm:hidden">What is this?</span>
+          <span className="hidden sm:inline">What does PrepTrack do?</span>
+          <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
+        </Link>
+      </header>
+
+      <main className="relative z-10 mx-auto w-full max-w-md px-4 pb-10 pt-52 lg:mx-0 lg:max-w-none lg:px-12 lg:pt-10">
+        <p className="mb-8 font-display text-[4rem] font-black uppercase leading-[0.92] lg:leading-[0.86] text-white sm:text-7xl lg:text-[clamp(4.5rem,7.2vw,8.5rem)]">
+          {lines.map((l, i) => (
+            <span key={l} className="-mb-[0.14em] block overflow-hidden pb-[0.16em] pt-[0.06em]">
+              <motion.span className="block whitespace-nowrap" initial={{ y: "105%" }} animate={{ y: 0 }} transition={{ duration: 0.8, delay: 0.15 + i * 0.12, ease: [0.16, 1, 0.3, 1] }}>
+                {l}
+              </motion.span>
+            </span>
+          ))}
+        </p>
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          className="glass-strong w-full p-5 sm:p-7 lg:max-w-[430px]"
+        >
+          {children}
+        </motion.div>
+        <div className="mt-5 text-xs text-zinc-500">By students, for students</div>
+      </main>
     </div>
   );
 }

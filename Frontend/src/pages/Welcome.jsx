@@ -39,8 +39,8 @@ export default function Welcome() {
 
   return (
     <AuthShell>
-      <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">Welcome{first ? `, ${first}` : ""} 👋</div>
-      <h2 className="mt-1 text-2xl font-bold text-white sm:text-3xl">This app is for you guys.</h2>
+      <div className="text-sm font-medium text-accent">Welcome{first ? `, ${first}` : ""} 👋</div>
+      <h2 className="mt-1 text-3xl font-extrabold text-white">This app is for you guys.</h2>
       <p className="mt-2 text-sm leading-relaxed text-zinc-300">
         PrepTrack is our class's own space — built by students, for students. The more you put in, the better it gets for
         everyone. Help each other out, and let's all score better marks together.

@@ -12,7 +12,7 @@ export default function AccountSettings({ onChange }) {
 
   return (
     <section id="privacy" className="scroll-mt-20 space-y-3">
-      <h2 className="font-display text-base font-bold text-white">Account</h2>
+      <h2 className="font-display text-xl font-extrabold text-white">Account</h2>
 
       <HideNameToggle onChange={(hidden) => onChange?.({ hideFromLeaderboard: hidden })} />
 

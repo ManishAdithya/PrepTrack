@@ -30,7 +30,7 @@ function ChartTip({ active, payload }) {
   return (
     <div className="glass-strong !rounded-xl px-3 py-2 text-xs">
       <div className="font-semibold text-white">{p.payload._id || p.name}</div>
-      <div className="font-display text-base font-bold text-accent">{p.value} uploads</div>
+      <div className="font-display text-xl font-extrabold text-accent">{p.value} uploads</div>
     </div>
   );
 }
@@ -73,7 +73,7 @@ export default function AdminDashboard() {
   const other = Math.max(0, total - approved - pending - rejected);
   const pie = [
     { name: "Approved", value: approved, color: "#34d399" },
-    { name: "Pending", value: pending, color: "#FFD60A" },
+    { name: "Pending", value: pending, color: "#FFB270" },
     { name: "Rejected", value: rejected, color: "#fb7185" },
     { name: "Revision / reported", value: other, color: "#71717a" },
   ].filter((p) => p.value > 0);

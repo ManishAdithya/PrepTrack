@@ -122,7 +122,7 @@ export default function AdminSubjects() {
       </motion.form>
 
       <motion.section variants={item}>
-        <h2 className="mb-3 font-display text-base font-bold text-white">
+        <h2 className="mb-3 font-display text-xl font-extrabold text-white">
           S{semester} · {list.length} subject{list.length === 1 ? "" : "s"}
         </h2>
         <Card variants={null} className="p-0">

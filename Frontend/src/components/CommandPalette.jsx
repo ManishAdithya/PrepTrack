@@ -116,7 +116,7 @@ export default function CommandPalette({ open, setOpen, links = [], actions = []
               <kbd className="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] text-zinc-400">ESC</kbd>
             </div>
 
-            <div className="max-h-[50vh] overflow-y-auto p-2">
+            <div className="fade-edges fade-bottom max-h-[50vh] overflow-y-auto p-2">
               {results.length === 0 && (
                 <div className="px-4 py-10 text-center text-sm text-zinc-400">No matches for “{query}”.</div>
               )}

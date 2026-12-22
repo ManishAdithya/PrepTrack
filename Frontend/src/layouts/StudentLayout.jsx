@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import { Upload, MessageSquarePlus, LogOut } from "lucide-react";
 import Sidebar, { studentSections } from "../components/Sidebar.jsx";
 import Topbar from "../components/Topbar.jsx";
 import MobileNav from "../components/MobileNav.jsx";
 import CommandPalette from "../components/CommandPalette.jsx";
 import AuroraBackground from "../components/AuroraBackground.jsx";
+import PageFlow from "../components/PageFlow.jsx";
 import StarBar from "../components/StarBar.jsx";
 import { GameProvider } from "../context/GameContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -37,15 +37,12 @@ function Shell() {
         <main className="min-w-0 flex-1 overflow-x-clip">
           <Topbar onOpenSearch={() => setSearchOpen(true)} />
           <StarBar />
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
+          <PageFlow
+            id={location.pathname}
             className="mx-auto max-w-6xl px-4 pt-5 pb-safe md:px-8 md:pt-8 md:pb-12"
           >
             <Outlet />
-          </motion.div>
+          </PageFlow>
         </main>
       </div>
       <MobileNav links={mobileLinks} />

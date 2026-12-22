@@ -1,11 +1,37 @@
+/* Self-hosted, so nothing waits on another site. size-adjust makes the condensed headline font
+   optically as large as the text around it, on every page. */
+@font-face {
+  font-family: "Shoulders";
+  src: url("@fontsource-variable/big-shoulders-display/files/big-shoulders-display-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  size-adjust: 116%;
+}
+@font-face {
+  font-family: "Plex";
+  src: url("@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 700;
+  font-display: swap;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --bg: #09090b;
-  --panel: #16161a;
+  --bg: #031713;
+  --panel: #06221c;
+  --accent: 255 178 112;
+  --accent-soft: 255 205 158;
+  --accent-deep: 226 138 70;
   color-scheme: dark;
+}
+
+/* PrepTrack Intelligence keeps the electric yellow to itself */
+.volt {
+  --accent: 255 214 10;
+  --accent-soft: 255 229 102;
+  --accent-deep: 230 190 0;
 }
 
 html, body, #root { height: 100%; }
@@ -16,11 +42,12 @@ html, body, #root { height: 100%; }
     background-color: var(--bg);
   }
 
-  h1, h2, h3, h4 { @apply font-display tracking-tight; }
+  h1, h2, h3, h4 { @apply font-display; }
+  h1 { @apply uppercase; font-weight: 900 !important; line-height: 1 !important; }
 
-  ::selection { background: rgba(255, 214, 10, 0.35); color: #fff; }
+  ::selection { background: rgba(255, 178, 112, 0.35); color: #fff; }
 
-  option { background: #16161a; color: #e4e4e7; }
+  option { background: #06221c; color: #eaf6f0; }
 
   input[type="date"]::-webkit-calendar-picker-indicator {
     filter: invert(0.8);
@@ -33,14 +60,32 @@ html, body, #root { height: 100%; }
   *::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
 }
 
+/* Edges of a scrolling box fade while they hide more. Left/right are set by ScrollRow; the bottom follows the scroll itself. */
+@property --fade-b { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes fade-bottom { 0%, 92% { --fade-b: 44px; } 100% { --fade-b: 0px; } }
+
 @layer components {
+  .fade-edges {
+    mask-image:
+      linear-gradient(to right, transparent, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent),
+      linear-gradient(to bottom, #000 calc(100% - var(--fade-b)), transparent);
+    mask-composite: intersect;
+  }
+  @supports (animation-timeline: scroll(self)) {
+    .fade-bottom { animation: fade-bottom linear both; animation-timeline: scroll(self); }
+  }
+
   /* Flat surface used for every card (the old "glass" name is kept so every page picks it up) */
   .glass {
-    @apply relative rounded-2xl border border-white/[0.08] bg-ink-800;
+    @apply relative rounded-2xl border border-white/[0.13];
+    background: linear-gradient(180deg, rgba(9, 44, 36, 0.92), rgba(4, 27, 22, 0.94));
+    box-shadow: inset 0 1px 0 rgba(143, 227, 196, 0.07), 0 18px 40px -28px rgba(0, 0, 0, 0.9);
   }
 
   .glass-strong {
-    @apply relative rounded-2xl border border-white/10 bg-ink-800;
+    @apply relative rounded-2xl border border-white/20;
+    background: linear-gradient(180deg, #0a2c24, #041a15);
+    box-shadow: inset 0 1px 0 rgba(143, 227, 196, 0.1), 0 40px 80px -30px #000;
   }
 
   /* Highlighted words: solid accent, no gradients */
@@ -54,13 +99,24 @@ html, body, #root { height: 100%; }
 
   .btn {
     @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
-      transition-colors duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none
+      transition-[background-color,border-color,color,transform,box-shadow] duration-150 active:translate-y-[2px] disabled:opacity-50 disabled:pointer-events-none
       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950;
   }
 
   /* The one bright button: black text on yellow */
   .btn-primary {
-    @apply btn bg-accent text-black hover:bg-accent-soft;
+    @apply btn relative overflow-hidden bg-accent text-[#1d0d00] hover:bg-accent-soft active:shadow-none;
+    box-shadow: 0 3px 0 rgb(var(--accent-deep)), 0 14px 30px -14px rgb(var(--accent) / 0.55);
+  }
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+    transform: translateX(-110%);
+  }
+  @media (hover: hover) {
+    .btn-primary:hover::after { transform: translateX(110%); transition: transform 0.6s ease; }
   }
 
   /* Secondary emphasis: white on dark */
@@ -83,16 +139,16 @@ html, body, #root { height: 100%; }
   }
 
   .label {
-    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-400;
+    @apply mb-1.5 block text-xs font-medium text-zinc-400;
   }
 
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1
+    @apply inline-flex items-center gap-1 rounded-[3px] border border-white/[0.14] bg-white/[0.04] px-2.5 py-1
       text-xs font-medium text-zinc-300;
   }
 
   .section-title {
-    @apply flex items-center gap-2 font-display text-lg font-bold text-white;
+    @apply flex items-center gap-2 font-display text-xl font-extrabold text-white;
   }
 
   .muted { @apply text-zinc-400; }
@@ -108,15 +164,9 @@ html, body, #root { height: 100%; }
 @layer utilities {
   .bg-grid {
     background-image:
-      linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px);
+      linear-gradient(rgba(143,227,196,0.09) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(143,227,196,0.09) 1px, transparent 1px);
     background-size: 40px 40px;
-    background-position: center top;
-  }
-
-  .mask-fade {
-    -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
-    mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
   }
 
   /* room for the phone tab bar + the iPhone home indicator */
@@ -125,16 +175,74 @@ html, body, #root { height: 100%; }
 
 /* Posts and replies by the site owner ("Admin") in the forum: a soft yellow glow */
 .admin-glow {
-  border-color: rgba(255, 214, 10, 0.55) !important;
-  box-shadow: 0 0 0 1px rgba(255, 214, 10, 0.25), 0 0 22px -2px rgba(255, 214, 10, 0.35), 0 0 60px -12px rgba(255, 214, 10, 0.3);
+  border-color: rgba(255, 178, 112, 0.55) !important;
+  box-shadow: 0 0 0 1px rgba(255, 178, 112, 0.25), 0 0 22px -2px rgba(255, 178, 112, 0.35), 0 0 60px -12px rgba(255, 178, 112, 0.3);
   animation: admin-glow 3.2s ease-in-out infinite;
 }
 @keyframes admin-glow {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(255, 214, 10, 0.25), 0 0 18px -4px rgba(255, 214, 10, 0.3), 0 0 50px -14px rgba(255, 214, 10, 0.25); }
-  50% { box-shadow: 0 0 0 1px rgba(255, 214, 10, 0.4), 0 0 28px 0 rgba(255, 214, 10, 0.42), 0 0 70px -10px rgba(255, 214, 10, 0.35); }
+  0%, 100% { box-shadow: 0 0 0 1px rgba(255, 178, 112, 0.25), 0 0 18px -4px rgba(255, 178, 112, 0.3), 0 0 50px -14px rgba(255, 178, 112, 0.25); }
+  50% { box-shadow: 0 0 0 1px rgba(255, 178, 112, 0.4), 0 0 28px 0 rgba(255, 178, 112, 0.42), 0 0 70px -10px rgba(255, 178, 112, 0.35); }
 }
 
+/* ---------- current: a light that runs around the edge of a live panel ---------- */
+@property --turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.current::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: conic-gradient(from var(--turn), transparent 0 68%, rgb(var(--accent) / 0.15) 74%, rgb(var(--accent)) 92%, #fff 97%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.current-on::before { opacity: 1; animation: turn 5s linear infinite; }
+@media (hover: hover) {
+  .current:hover::before { opacity: 1; animation: turn 2.4s linear infinite; }
+}
+@keyframes turn { to { --turn: 360deg; } }
+
+/* pulses travelling along the board behind the pages */
+.trace-pulse { stroke-dasharray: 60 2400; animation: trace 9s linear infinite; }
+@keyframes trace { from { stroke-dashoffset: 60; } to { stroke-dashoffset: -2400; } }
+
+/* the surge that runs along the top bar when the page changes */
+.surge { transform-origin: left; animation: surge 0.75s cubic-bezier(0.6, 0, 0.2, 1) both; }
+@keyframes surge {
+  0% { transform: scaleX(0); opacity: 1; }
+  65% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+/* a chip drawn in CSS 3D (PrepTrack Intelligence hint): the lid keeps lifting and lets the light out */
+.chip3d { transform-style: preserve-3d; transform: rotateX(56deg) rotateZ(45deg); }
+.chip3d > * { position: absolute; inset: 0; border-radius: 6%; }
+.chip3d-lid { transform-style: preserve-3d; transform: translateZ(calc(var(--s) * 0.24)); animation: lid 5s cubic-bezier(0.6, 0, 0.2, 1) infinite; }
+.chip3d-lid > * { position: absolute; inset: 0; border-radius: 6%; }
+.chip3d-light { transform: translateZ(calc(var(--s) * 0.16)); animation: leak 5s cubic-bezier(0.6, 0, 0.2, 1) infinite; }
+@keyframes lid {
+  0%, 30%, 100% { transform: translateZ(calc(var(--s) * 0.24)); }
+  50%, 78% { transform: translateZ(calc(var(--s) * 0.52)); }
+}
+@keyframes leak {
+  0%, 30%, 100% { box-shadow: 0 0 calc(var(--s) * 0.12) 0 rgb(var(--accent) / 0.5); }
+  50%, 78% { box-shadow: 0 0 calc(var(--s) * 0.55) calc(var(--s) * 0.08) rgb(var(--accent) / 0.75); }
+}
+/* a pulse leaving the chip along a wire */
+.wire-pulse { stroke-dasharray: 46 1400; animation: wire 5s cubic-bezier(0.5, 0, 0.4, 1) infinite; }
+@keyframes wire { 0%, 42% { stroke-dashoffset: 46; } 100% { stroke-dashoffset: -1300; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .wire-pulse { display: none; }
+  .surge, .trace-pulse, .btn-primary::after { display: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

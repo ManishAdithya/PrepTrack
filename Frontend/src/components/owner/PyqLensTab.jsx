@@ -121,7 +121,7 @@ export default function PyqLensTab() {
       >
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/[0.06] bg-ink-900 p-3">
           <span className="text-xs text-zinc-500">Students see now</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1 text-sm font-semibold text-white">
+          <span className="inline-flex items-center gap-1.5 rounded-[3px] border border-white/10 px-3 py-1 text-sm font-semibold text-white">
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: look.color }} aria-hidden="true" />
             {look.label}
           </span>

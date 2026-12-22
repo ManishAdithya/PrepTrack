@@ -9,6 +9,7 @@ import Avatar from "../../components/ui/Avatar.jsx";
 import EmptyState from "../../components/ui/EmptyState.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import { container, item } from "../../components/ui/motion.js";
+import { ScrollTable } from "../../components/ui/ScrollRow.jsx";
 
 function Switch({ on, onClick, label }) {
   return (
@@ -103,7 +104,7 @@ export default function AdminLeaderboard() {
         ) : filtered.length === 0 ? (
           <div className="p-6"><EmptyState icon={BarChart3} title="No users found" /></div>
         ) : (
-          <div className="overflow-x-auto">
+          <ScrollTable barClassName="px-4 pt-3">
             <table className="table-glass min-w-[720px]">
               <thead>
                 <tr>
@@ -117,8 +118,8 @@ export default function AdminLeaderboard() {
               </thead>
               <tbody>
                 {filtered.map((r, i) => (
-                  <motion.tr key={r._id} variants={item} className={r.flagged ? "!bg-rose-500/[0.07]" : ""}>
-                    <td className="font-display text-base font-bold text-zinc-300">{i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</td>
+                  <motion.tr key={r._id} variants={item} initial="hidden" animate="show" className={r.flagged ? "!bg-rose-500/[0.07]" : ""}>
+                    <td className="font-display text-xl font-extrabold text-zinc-300">{i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</td>
                     <td>
                       <div className="flex items-center gap-3">
                         <Avatar name={r.studentId?.name || "?"} size={36} />
@@ -154,7 +155,7 @@ export default function AdminLeaderboard() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollTable>
         )}
       </Card>
     </motion.div>

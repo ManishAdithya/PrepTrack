@@ -5,6 +5,7 @@ import { container } from "../ui/motion.js";
 import { ACCENT, AXIS, GRID, SERIES, STATUS, ago, dateTime, fmtPct, shortDay, useAnalytics } from "./theme.js";
 import { EmptyNote, InfoTip, LoadError, Metric, Panel, StatusPill, TabBar, Tip } from "./ui.jsx";
 import { TabSkeleton } from "./AdoptionTab.jsx";
+import { ScrollTable } from "../ui/ScrollRow.jsx";
 
 const legendText = (v) => <span className="text-xs text-zinc-300">{v}</span>;
 const ms = (v) => (v === null || v === undefined ? null : `${v} ms`);
@@ -25,7 +26,7 @@ function ErrorLog({ rows }) {
           </button>
         ))}
       </div>
-      <div className="max-h-[420px] overflow-auto rounded-xl border border-white/[0.06]">
+      <ScrollTable className="fade-bottom max-h-[420px] overflow-y-auto rounded-xl border border-white/[0.06]">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="sticky top-0 bg-ink-900 text-[11px] uppercase tracking-wider text-zinc-500">
             <tr>
@@ -56,7 +57,7 @@ function ErrorLog({ rows }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollTable>
     </div>
   );
 }

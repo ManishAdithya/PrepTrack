@@ -72,7 +72,7 @@ export default function NotificationBell() {
                 </button>
               )}
             </div>
-            <div className="max-h-96 overflow-y-auto p-2">
+            <div className="fade-edges fade-bottom max-h-96 overflow-y-auto p-2">
               {items.length === 0 && <div className="px-3 py-8 text-center text-sm text-zinc-400">You're all caught up ✨</div>}
               {items.map((n) => (
                 <button

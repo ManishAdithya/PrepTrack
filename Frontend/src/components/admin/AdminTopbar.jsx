@@ -7,7 +7,7 @@ import AccountMenu from "../AccountMenu.jsx";
 
 export default function AdminTopbar({ title = "CR portal", onOpenSearch }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-ink-950/95">
+    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-ink-950/90 backdrop-blur-md">
       <div className="flex h-14 items-center gap-2 px-4 md:h-16 md:gap-3 md:px-8">
         <div className="flex items-center gap-2 md:hidden">
           <Brand compact />

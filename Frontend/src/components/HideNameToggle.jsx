@@ -52,7 +52,7 @@ export default function HideNameToggle({ onChange, className = "" }) {
         {on ? <EyeOff size={20} /> : <Eye size={20} />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-display text-base font-bold text-white sm:text-lg">Hide my name</span>
+        <span className="block font-display text-xl font-extrabold text-white sm:text-lg">Hide my name</span>
         <span className="block text-xs text-zinc-400 sm:text-sm">
           {hidden === null
             ? "Loading…"

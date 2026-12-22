@@ -11,7 +11,7 @@ export function Panel({ title, sub, children, className = "", right, tip }) {
     <motion.section variants={item} className={`rounded-2xl border border-white/[0.08] bg-ink-800 p-4 sm:p-5 ${className}`}>
       <div className="mb-3 flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="flex items-center gap-1.5 font-display text-base font-bold text-white">
+          <h2 className="flex items-center gap-1.5 font-display text-xl font-extrabold text-white">
             {title}
             {tip && <InfoTip text={tip} />}
           </h2>
@@ -50,7 +50,7 @@ export function Chips({ items }) {
   return (
     <div className="flex flex-wrap gap-2 text-xs text-zinc-400">
       {items.map(([label, n]) => (
-        <span key={label} className="rounded-full border border-white/10 px-2.5 py-1">
+        <span key={label} className="rounded-[3px] border border-white/10 px-2.5 py-1">
           {label} <span className="font-semibold text-white">{n}</span>
         </span>
       ))}
@@ -194,7 +194,7 @@ export function Metric({ label, value, note, tip, change, range, invert, empty }
 export function StatusPill({ status, big }) {
   const s = STATUS_LOOK[status] || STATUS_LOOK.unknown;
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border border-white/10 font-semibold text-white ${big ? "px-3 py-1 text-sm" : "px-2 py-0.5 text-[11px]"}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-[3px] border border-white/10 font-semibold text-white ${big ? "px-3 py-1 text-sm" : "px-2 py-0.5 text-[11px]"}`}>
       <span className={`${big ? "h-2.5 w-2.5" : "h-2 w-2"} rounded-full`} style={{ background: s.color }} aria-hidden="true" />
       {s.label}
     </span>

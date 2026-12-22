@@ -160,7 +160,7 @@ export default function Reactable({ reactions = [], userId, onReact, align = "le
         }
       >
         {more ? (
-          <div className="max-h-72 overflow-y-auto p-2">
+          <div className="fade-edges fade-bottom max-h-72 overflow-y-auto p-2">
             <div className="sticky top-0 z-10 bg-ink-800 px-1 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">Exclusive emojis</div>
             <PtEmojiGrid onPick={pick} selected={mine} cols="grid-cols-6" size={30} />
             {EMOJI_GROUPS.map((g) => (
@@ -231,7 +231,7 @@ export default function Reactable({ reactions = [], userId, onReact, align = "le
               ref={pillRef}
               type="button"
               onClick={() => setListing((l) => !l)}
-              className={`flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[13px] leading-none shadow-md shadow-black/40 transition ${
+              className={`flex items-center gap-0.5 rounded-[3px] border px-1.5 py-0.5 text-[13px] leading-none shadow-md shadow-black/40 transition ${
                 mine ? "border-accent/50 bg-ink-600" : "border-white/10 bg-ink-700 hover:border-white/25"
               }`}
               aria-label={`${reactions.length} reaction${reactions.length === 1 ? "" : "s"}. Show who reacted`}
@@ -260,7 +260,7 @@ export default function Reactable({ reactions = [], userId, onReact, align = "le
         <div className="px-2 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{counts.map(([e, n]) => (
             <span key={e} className="mr-2.5 inline-flex items-center gap-1"><Glyph emoji={e} size={14} /> {n}</span>
           ))}</div>
-        <ul className="max-h-48 overflow-y-auto">
+        <ul className="fade-edges fade-bottom max-h-48 overflow-y-auto">
           {[...reactions]
             .sort((a, b) => (String(b.userId) === String(userId)) - (String(a.userId) === String(userId)))
             .map((r) => {

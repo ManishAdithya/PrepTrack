@@ -15,8 +15,8 @@ Previous-year question paper (PYQ) analysis inside PrepTrack, built on [PYQ Lens
 
 | State | When | Content |
 |---|---|---|
-| `hint` (default) | before the launch instant, until the owner turns on **Reveal the full teaser** | A small card at the **very top** of the dashboard: lens mark, "PYQ LENS × PREPTRACK", "Something smarter is coming to your exam prep.", "Teaser reveal coming soon…", a "Soon" pill and a scan line sweeping across like a lens reading a page. No features, date, countdown or video. |
-| `teaser` | before the launch instant, once revealed | Card under "At a glance": badge "COMING SOON · EXCLUSIVE TO PREPTRACK", headline, the "PrepTrack Intelligence · Powered by PYQ Lens" lockup, description, live countdown, tagline, "What to expect" (6 items marked *Upcoming*), contribution call. **No video.** |
+| `hint` (default) | before the launch instant, until the owner turns on **Reveal the full teaser** | A small card near the top of the dashboard, under the 3D board: a sealed 3D chip whose lid keeps lifting and letting light out, "PYQ LENS × PREPTRACK", "Something smarter is coming to your exam prep.", "Teaser reveal coming soon…", and pulses running off along the wires. No features, date, countdown or video. |
+| `teaser` | before the launch instant, once revealed | Card under "At a glance": a live 3D scene (question papers drop through a lens into the Intelligence processor; `three/processor.js`), "Coming soon, exclusive to PrepTrack", headline, the "PrepTrack Intelligence · Powered by PYQ Lens" lockup, description, live countdown, tagline, "What to expect" (6 items on one wire), contribution call. **No video.** |
 | `launching` | launch instant passed, **not** released (or released and switched off again) | "Launching shortly" card and the contribution call. It re-checks the server when the app returns to the foreground and every 5 minutes. |
 | `live` | launch instant passed **and** the owner has released it | "PYQ Lens is here" card with an honest note that analyses appear once verified. The Phase 2 screens go here. |
 | `hidden` | the owner turned the teaser off (before release) | nothing |
@@ -129,13 +129,13 @@ No existing collection, document or field is changed. The flag document is creat
   - `server.js` (mount)
   - `tests/pyqLens.test.js`
 - **Frontend:**
-  - `components/pyqlens/PyqLensHint.jsx`
+  - `components/pyqlens/PyqLensHint.jsx`, `components/pyqlens/Processor.jsx`, `three/processor.js`
   - `components/pyqlens/PyqLensSection.jsx`
   - `components/pyqlens/LaunchCountdown.jsx`
   - `components/pyqlens/DemoVideo.jsx` (not used before launch)
   - `utils/pyqLens.js`
   - `components/owner/PyqLensTab.jsx`
-  - `pages/Dashboard.jsx` (lazy mounts: hint at the top, card under "At a glance")
+  - `pages/Dashboard.jsx` (lazy mounts: hint near the top, card under "At a glance")
   - `pages/OwnerDashboard.jsx` (tab)
   - `pages/Resources.jsx` (`type=` preselect, teaser upload event)
   - `demo/mockApi.js` (demo routes)

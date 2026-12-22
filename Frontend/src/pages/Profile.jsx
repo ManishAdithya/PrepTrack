@@ -6,6 +6,7 @@ import API from "../api";
 import { useUser } from "../context/UserContext.jsx";
 import { useGame } from "../context/GameContext.jsx";
 import { useToast } from "../components/ui/Toast.jsx";
+import CircuitCity from "../components/CircuitCity.jsx";
 import Card from "../components/ui/Card.jsx";
 import Avatar from "../components/ui/Avatar.jsx";
 import Segmented from "../components/ui/Segmented.jsx";
@@ -58,6 +59,8 @@ function Heatmap() {
     </div>
   );
 }
+
+const LEVEL_VIEW = { radius: 2.9, target: [0, 1.1, 0], shift: [0.12, 0.06], elevation: 30 };
 
 export default function Profile() {
   const { setUser } = useUser();
@@ -133,6 +136,8 @@ export default function Profile() {
   });
   const earned = badges.filter((b) => b.earned).length;
 
+  const levelTower = [{ id: "me", code: `LV${game.level.level}`, floors: Math.min(8, game.level.level), x: 0, z: 0, w: 2.4 }];
+
   const field = (key, label, placeholder = "", type = "text", readOnly = false) => (
     <div>
       <label className="label flex items-center gap-1">
@@ -154,12 +159,14 @@ export default function Profile() {
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
       {/* Banner */}
       <Card className="p-0" spotlight={false}>
-        <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
+        {/* your level as a chip tower: one floor per level */}
+        <CircuitCity nodes={levelTower} view={LEVEL_VIEW} centre={false} labels={false} className="!absolute inset-y-0 right-0 hidden w-[46%] md:block" />
+        <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:px-8 sm:py-12">
           <motion.div variants={pop}>
             <Avatar name={profile.name} size={72} className="ring-2 ring-accent ring-offset-4 ring-offset-ink-800" />
           </motion.div>
           <div className="flex-1">
-            <h1 className="text-2xl font-bold text-white sm:text-3xl">{profile.name}</h1>
+            <h1 className="text-4xl text-white sm:text-6xl">{profile.name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-zinc-400">
               <span className="flex items-center gap-1"><Hash size={13} />{profile.rollNumber || "No roll number"}</span>
               <span className="chip">{profile.branch || "—"}</span>
@@ -198,7 +205,7 @@ export default function Profile() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.1fr,1fr]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1.1fr,1fr]">
         <div className="space-y-6">
           {/* Badges */}
           <Card className="p-6">

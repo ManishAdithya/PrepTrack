@@ -107,7 +107,7 @@ export default function AdminExams() {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-white">{e.subject}</span>
-          <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${typeChip(e.type)}`}>{e.type}</span>
+          <span className={`rounded-[3px] border px-2 py-0.5 text-[11px] font-semibold ${typeChip(e.type)}`}>{e.type}</span>
           {!faded && <span className="text-xs text-zinc-500">{relative(e.date)}</span>}
         </div>
         <div className="mt-0.5 text-xs text-zinc-400">
@@ -140,7 +140,7 @@ export default function AdminExams() {
       />
 
       <motion.section variants={item}>
-        <h2 className="mb-3 font-display text-base font-bold text-white">Upcoming · {upcoming.length}</h2>
+        <h2 className="mb-3 font-display text-xl font-extrabold text-white">Upcoming · {upcoming.length}</h2>
         <Card variants={null} className="p-0">
           {upcoming.length === 0 ? (
             <button onClick={openNew} className="flex w-full items-center gap-3 p-5 text-left text-sm text-zinc-400 hover:text-white">
@@ -158,7 +158,7 @@ export default function AdminExams() {
 
       {past.length > 0 && (
         <motion.section variants={item}>
-          <button onClick={() => setShowPast((s) => !s)} className="mb-3 flex items-center gap-1.5 font-display text-base font-bold text-zinc-400 hover:text-white">
+          <button onClick={() => setShowPast((s) => !s)} className="mb-3 flex items-center gap-1.5 font-display text-xl font-extrabold text-zinc-400 hover:text-white">
             Past · {past.length} <ChevronDown size={16} className={`transition ${showPast ? "rotate-180" : ""}`} />
           </button>
           {showPast && (

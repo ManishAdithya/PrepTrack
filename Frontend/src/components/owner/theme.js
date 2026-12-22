@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import API from "../../api";
 
-// ---- chart tokens (validated on #16161a: single series = brand yellow; two series = #c98500 + #3987e5;
+// ---- chart tokens (checked on #06221c: single series = brand copper; two series = #c98500 + #3987e5;
 // up to four categories = CATEGORICAL in this fixed order, never cycled) ----
-export const ACCENT = "#FFD60A";
+export const ACCENT = "#FFB270";
 export const SERIES = { posts: "#c98500", comments: "#3987e5" };
 export const CATEGORICAL = ["#c98500", "#3987e5", "#1baf7a", "#a970e0"];
 export const STATUS = { good: "#0ca30c", warning: "#fab219", serious: "#ec835a", critical: "#d03b3b", neutral: "#71717a" };

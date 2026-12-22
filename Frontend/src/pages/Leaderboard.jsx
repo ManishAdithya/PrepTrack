@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Trophy, Upload } from "lucide-react";
 import API from "../api";
+import CircuitCity from "../components/CircuitCity.jsx";
+import Meter from "../components/ui/Meter.jsx";
 import Card from "../components/ui/Card.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
 import Avatar from "../components/ui/Avatar.jsx";
@@ -18,6 +20,8 @@ const EARN = [
   ["Notes", 10],
   ["Slides", 8],
 ];
+
+const PODIUM_VIEW = { radius: 6, target: [0, 1.9, 0], shift: [0, 0.07], elevation: 27 };
 
 export default function Leaderboard() {
   const rules = useRules();
@@ -42,6 +46,9 @@ export default function Leaderboard() {
   const me = list[meIdx];
   const ahead = meIdx > 0 ? list[meIdx - 1] : null;
 
+  // the top three as chip towers, second place on the left and third on the right
+  const podium = list.slice(0, 3).map((r, i) => ({ id: `p${i}`, code: `${i + 1}`, label: r.isMe ? "You" : r.name, sub: `${r.score ?? 0} XP`, floors: [8, 6, 4][i], hot: !!r.isMe, x: [0, -2.6, 2.6][i], z: [0, 2.6, -2.6][i], w: 2.3 }));
+
   if (loading)
     return (
       <div className="space-y-6">
@@ -54,7 +61,12 @@ export default function Leaderboard() {
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
-      <PageHeader title="Ranks" subtitle="Earn XP when your uploads are approved." />
+      <div className="relative">
+        <div className="relative z-10">
+          <PageHeader title="Ranks" subtitle="Earn XP when your uploads are approved." />
+        </div>
+        {podium.length > 0 && <CircuitCity nodes={podium} view={PODIUM_VIEW} centre={false} className="-mx-4 -mt-2 h-[330px] md:-mx-8 md:-mt-24 md:h-[440px]" />}
+      </div>
 
       {/* Privacy: one tap hides your name from classmates, right here */}
       <motion.div variants={item}>
@@ -65,7 +77,7 @@ export default function Leaderboard() {
       {me && (
         <Card variants={item} className="p-5">
           <div className="flex items-center gap-4">
-            <div className="font-display text-4xl font-bold text-accent">#{meIdx + 1}</div>
+            <div className="font-display text-6xl font-black text-accent">#{meIdx + 1}</div>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="font-semibold text-white">{me.score} XP</span>
@@ -75,9 +87,7 @@ export default function Leaderboard() {
               </div>
               {ahead ? (
                 <>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-                    <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, (me.score / ahead.score) * 100)}%` }} />
-                  </div>
+                  <Meter value={me.score / ahead.score} cells={28} className="mt-2" />
                   <div className="mt-1.5 text-xs text-zinc-400">
                     <span className="font-semibold text-white">{ahead.score - me.score + 1} XP</span> to pass {ahead.name}
                   </div>
@@ -104,7 +114,7 @@ export default function Leaderboard() {
                 const isMe = !!r.isMe;
                 return (
                   <li key={r.name + i} className={`flex items-center gap-3 px-4 py-3 sm:px-5 ${isMe ? "bg-accent/[0.06]" : ""}`}>
-                    <span className={`w-7 font-display text-base font-bold ${i < 3 ? "text-accent" : "text-zinc-500"}`}>{i + 1}</span>
+                    <span className={`w-7 font-display text-xl font-extrabold ${i < 3 ? "text-accent" : "text-zinc-500"}`}>{i + 1}</span>
                     {r.hidden ? (
                       <div className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full border border-dashed border-white/15 text-sm text-zinc-600">?</div>
                     ) : (
@@ -120,7 +130,7 @@ export default function Leaderboard() {
                         Lv {levelFor(r.score).level} · {r.contributions ?? 0} uploads
                       </div>
                     </div>
-                    <span className="font-display text-base font-bold text-white">{r.score ?? 0}</span>
+                    <span className="font-display text-xl font-extrabold text-white">{r.score ?? 0}</span>
                   </li>
                 );
               })}
@@ -130,11 +140,11 @@ export default function Leaderboard() {
 
         {/* How to earn */}
         <Card variants={item} className="h-fit p-5">
-          <h2 className="font-display text-base font-bold text-white">How to earn XP</h2>
+          <h2 className="font-display text-xl font-extrabold text-white">How to earn XP</h2>
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
             {EARN.map(([label, xp]) => (
               <div key={label} className="rounded-xl border border-white/[0.08] py-2.5">
-                <div className="font-display text-lg font-bold text-accent">+{xp}</div>
+                <div className="font-display text-2xl font-extrabold text-accent">+{xp}</div>
                 <div className="text-[11px] text-zinc-500">{label}</div>
               </div>
             ))}

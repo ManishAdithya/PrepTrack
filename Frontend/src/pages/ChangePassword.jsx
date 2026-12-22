@@ -51,7 +51,7 @@ export default function ChangePassword() {
 
   return (
     <AuthShell>
-      <h2 className="text-2xl font-bold text-white sm:text-3xl">{forced ? "Choose a new password" : "Change password"}</h2>
+      <h2 className="text-3xl font-extrabold text-white">{forced ? "Choose a new password" : "Change password"}</h2>
       <p className="mt-1 text-sm text-zinc-400">
         {forced
           ? "Your CR reset your password. Pick a new one that only you know."

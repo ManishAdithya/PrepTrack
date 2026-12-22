@@ -11,7 +11,7 @@ export function DemoBadge() {
   if (!DEMO_MODE) return null;
   return (
     <span
-      className="hidden items-center gap-1 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent lg:inline-flex"
+      className="hidden items-center gap-1 rounded-[3px] border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent lg:inline-flex"
       title="Running with sample data (npm run demo)"
     >
       <FlaskConical size={12} /> Demo data
@@ -38,7 +38,7 @@ export default function Topbar({ onOpenSearch }) {
   const { streak } = useGame();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-ink-950/95">
+    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-ink-950/90 backdrop-blur-md">
       <div className="flex h-14 items-center gap-2 px-4 md:h-16 md:gap-3 md:px-8">
         <div className="md:hidden">
           <Brand compact />

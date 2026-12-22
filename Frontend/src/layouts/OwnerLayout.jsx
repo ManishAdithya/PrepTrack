@@ -1,8 +1,9 @@
 import React from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { LayoutDashboard, MessagesSquare, Megaphone } from "lucide-react";
 import { Brand } from "../components/NavSidebar.jsx";
 import AccountMenu from "../components/AccountMenu.jsx";
+import PageFlow from "../components/PageFlow.jsx";
 import AuroraBackground from "../components/AuroraBackground.jsx";
 
 // The owner's website: the dashboard, the class forum and announcements, under one header
@@ -13,13 +14,14 @@ const TABS = [
 ];
 
 export default function OwnerLayout() {
+  const { pathname } = useLocation();
   return (
     <div className="relative min-h-screen text-zinc-100">
       <AuroraBackground />
-      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-ink-950/95">
+      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-ink-950/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 md:h-16 md:px-8">
           <Brand compact />
-          <div className="hidden font-display text-sm font-bold uppercase tracking-wide text-white sm:block">Owner</div>
+          <div className="hidden font-display text-xl font-extrabold uppercase text-white sm:block">Owner</div>
           <nav className="ml-1 flex items-center gap-1 sm:ml-4" aria-label="Owner pages">
             {TABS.map(({ to, label, icon: Icon, end }) => (
               <NavLink
@@ -43,7 +45,9 @@ export default function OwnerLayout() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-5 md:px-8 md:pt-8">
-        <Outlet />
+        <PageFlow id={pathname}>
+          <Outlet />
+        </PageFlow>
       </main>
     </div>
   );

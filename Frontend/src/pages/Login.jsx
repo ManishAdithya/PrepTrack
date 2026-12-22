@@ -41,7 +41,7 @@ export default function Login() {
 
   return (
     <AuthShell>
-      <h2 className="text-2xl font-bold text-white sm:text-3xl">Sign in</h2>
+      <h2 className="text-3xl font-extrabold text-white">Sign in</h2>
       <p className="mt-1 text-sm text-zinc-400">Use your roll number. CRs sign in the same way.</p>
 
       {/* not shown right after signing up, when the roll number is already filled in */}

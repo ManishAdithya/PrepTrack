@@ -270,7 +270,6 @@ export default function DiscussionDetail() {
 
       {/* Question */}
       <Card className={`p-6 ${post.byOwner ? "admin-glow" : ""}`} glow="rgba(244,114,182,0.12)">
-        <div className="absolute inset-0 -z-10 bg-accent/15 " />
         <div className="flex items-center gap-3">
           {post.byOwner ? <AdminAvatar size={44} /> : <Avatar name={post.author} size={44} />}
           <div className="min-w-0 flex-1">
@@ -323,7 +322,7 @@ export default function DiscussionDetail() {
           </div>
         ) : (
           <>
-            <h1 className="mt-4 text-2xl font-bold leading-snug text-white sm:text-3xl"><EmojiText text={post.title} size={30} big={false} /></h1>
+            <h1 className="mt-4 text-4xl normal-case !leading-[1.12] text-white sm:text-5xl"><EmojiText text={post.title} size={30} big={false} /></h1>
             {post.body && <p className="mt-3 whitespace-pre-line text-zinc-300"><EmojiText text={post.body} /></p>}
           </>
         )}
@@ -345,7 +344,7 @@ export default function DiscussionDetail() {
           </h2>
         </div>
 
-        <div ref={listRef} className="max-h-[480px] space-y-5 overflow-y-auto px-6 py-5">
+        <div ref={listRef} className="fade-edges fade-bottom max-h-[480px] space-y-5 overflow-y-auto px-6 py-5">
           {post.comments.length === 0 && !typing.length ? (
             <div className="py-10 text-center">
               <div className="text-4xl">💬</div>

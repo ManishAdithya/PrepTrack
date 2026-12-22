@@ -6,6 +6,7 @@ import API, { markOpened } from "../api";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useGame } from "../context/GameContext.jsx";
 import { useToast } from "../components/ui/Toast.jsx";
+import CircuitCity, { chipCode, floorsFor } from "../components/CircuitCity.jsx";
 import Card from "../components/ui/Card.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
 import Segmented from "../components/ui/Segmented.jsx";
@@ -24,6 +25,7 @@ const XP = { note: 10, ppt: 8, pyq: 15, other: 5 };
 const REPORT_REASONS = ["Wrong subject", "Unreadable / low quality", "Duplicate", "Copyrighted or paid material", "Inappropriate content"];
 const SEM_KEY = "pt_notes_semester";
 const UNSORTED = "unsorted";
+const BOARD_VIEW = { radius: 9, shift: [0, 0.08] };
 
 const readSem = () => {
   try {
@@ -48,8 +50,10 @@ export default function Resources() {
   const [error, setError] = useState(null);
 
   // where the student is: a semester, and optionally one subject inside it
-  const [semester, setSemester] = useState(() => readSem() || currentSemester(user?.batch));
-  const [subjectId, setSubjectId] = useState(null);
+  // (the dashboard's towers link straight to a subject: /resources?sem=6&subject=<id>)
+  const linked = params.get("upload") !== "1" && SEMESTERS.includes(Number(params.get("sem"))) ? params : null;
+  const [semester, setSemester] = useState(() => (linked ? Number(linked.get("sem")) : readSem() || currentSemester(user?.batch)));
+  const [subjectId, setSubjectId] = useState(() => linked?.get("subject") || null);
   const [typeFilter, setTypeFilter] = useState("all");
   const [query, setQuery] = useState("");
 
@@ -99,6 +103,10 @@ export default function Resources() {
 
   const semSubjects = subjects.filter((s) => s.semester === semester);
   const countIn = (pred) => materials.filter(pred).length;
+  const towers = semSubjects.slice(0, 10).map((s) => {
+    const n = countIn((m) => m.subjectId === s._id);
+    return { id: s._id, code: chipCode(s.name), label: s.name, sub: `${n} file${n === 1 ? "" : "s"}`, floors: floorsFor(n), hot: !n };
+  });
   const unsorted = materials.filter((m) => m.semester === semester && !m.subjectId);
   const currentSubject = subjects.find((s) => s._id === subjectId);
 
@@ -314,7 +322,16 @@ export default function Resources() {
       ) : !inList ? (
         // ===== subjects of the semester =====
         <motion.section variants={item} initial="hidden" animate="show">
-          <h2 className="mb-3 font-display text-base font-bold text-white">S{semester} subjects</h2>
+          {/* the semester as a board: tap a tower to open that subject; the list below does the same */}
+          {towers.length > 0 && (
+            <CircuitCity
+              nodes={towers}
+              view={BOARD_VIEW}
+              onSelect={setSubjectId}
+              className="-mx-4 -mt-6 mb-2 h-[340px] md:-mx-8 md:h-[430px]"
+            />
+          )}
+          <h2 className="mb-3 font-display text-2xl font-extrabold text-white">S{semester} subjects</h2>
           {semSubjects.length === 0 && unsorted.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-white/15 bg-ink-800/60 p-5 text-sm text-zinc-400">
               No subjects in S{semester} yet. {isCR ? "Add them in CR portal → Subjects." : "Your CR adds the subjects — then you can upload here."}
@@ -364,7 +381,7 @@ export default function Resources() {
               </button>
               <div className="min-w-0">
                 <div className="text-xs text-zinc-500">S{semester}</div>
-                <h2 className="truncate font-display text-lg font-bold text-white">{subjectId === UNSORTED ? "Unsorted" : currentSubject?.name}</h2>
+                <h2 className="truncate font-display text-3xl font-black text-white">{subjectId === UNSORTED ? "Unsorted" : currentSubject?.name}</h2>
               </div>
             </div>
           )}

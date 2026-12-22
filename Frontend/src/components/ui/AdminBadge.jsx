@@ -17,7 +17,7 @@ export default function AdminBadge({ className = "" }) {
 export function AdminAvatar({ size = 40 }) {
   return (
     <div
-      className="flex shrink-0 items-center justify-center rounded-full bg-accent text-black shadow-[0_0_16px_rgba(255,214,10,0.45)]"
+      className="flex shrink-0 items-center justify-center rounded-full bg-accent text-black shadow-[0_0_16px_rgba(255,178,112,0.45)]"
       style={{ width: size, height: size }}
       aria-label="Admin"
     >

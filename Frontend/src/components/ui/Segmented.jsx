@@ -1,15 +1,14 @@
 import React, { useId } from "react";
 import { motion } from "framer-motion";
+import ScrollRow from "./ScrollRow.jsx";
 
-// Pill tabs with a sliding highlight. On narrow screens the row scrolls sideways instead of overflowing.
+// Pill tabs with a sliding highlight. On narrow screens the row scrolls sideways, with an arrow on any side that hides more.
 export default function Segmented({ options, value, onChange, className = "", size = "md" }) {
   const id = useId();
   const pad = size === "sm" ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm";
 
   return (
-    <div
-      className={`inline-flex max-w-full overflow-x-auto rounded-xl border border-white/10 bg-ink-900 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
-    >
+    <ScrollRow active={value} className={`inline-block rounded-xl border border-white/10 bg-ink-900 align-top ${className}`} innerClassName="p-1">
       {options.map((o) => {
         const opt = typeof o === "string" ? { value: o, label: o } : o;
         const active = opt.value === value;
@@ -17,6 +16,7 @@ export default function Segmented({ options, value, onChange, className = "", si
           <button
             key={opt.value}
             type="button"
+            aria-pressed={active}
             onClick={() => onChange(opt.value)}
             className={`relative flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-semibold transition-colors ${pad} ${
               active ? "text-black" : "text-zinc-400 hover:text-white"
@@ -39,6 +39,6 @@ export default function Segmented({ options, value, onChange, className = "", si
           </button>
         );
       })}
-    </div>
+    </ScrollRow>
   );
 }

@@ -17,6 +17,7 @@ import RetentionTab from "../components/owner/RetentionTab.jsx";
 import HealthTab from "../components/owner/HealthTab.jsx";
 import PyqLensTab from "../components/owner/PyqLensTab.jsx";
 import ReportingTab from "../components/owner/ReportingTab.jsx";
+import { ScrollTable } from "../components/ui/ScrollRow.jsx";
 
 // what was uploaded: a shared link or a file of some kind
 const KINDS = [
@@ -70,7 +71,7 @@ function SubjectsBySemester({ semesters, noSemester, current }) {
       {lines.length === 0 ? (
         <p className="mt-3 rounded-xl border border-white/[0.06] bg-ink-900 p-4 text-sm text-zinc-400">The CRs haven't added any S{row.semester} subjects yet.</p>
       ) : (
-        <div className="mt-3 overflow-x-auto">
+        <ScrollTable>
           <table className="w-full min-w-[560px] text-left text-sm">
             <thead className="text-[11px] uppercase tracking-wider text-zinc-500">
               <tr>
@@ -130,7 +131,7 @@ function SubjectsBySemester({ semesters, noSemester, current }) {
               </tr>
             </tfoot>
           </table>
-        </div>
+        </ScrollTable>
       )}
       {noSemester?.total > 0 && <p className="mt-3 text-xs text-zinc-500">{noSemester.total} older upload{noSemester.total > 1 ? "s have" : " has"} no semester and isn't counted above.</p>}
     </div>
@@ -187,7 +188,7 @@ function StudentRoster({ roster }) {
       {rows.length === 0 ? (
         <p className="mt-3 text-sm text-zinc-400">{roster.length ? "No student matches that search." : "Nobody has signed up yet."}</p>
       ) : (
-        <div className="mt-2 max-h-[560px] overflow-auto rounded-xl border border-white/[0.06]">
+        <ScrollTable className="fade-bottom mt-2 max-h-[560px] overflow-y-auto rounded-xl border border-white/[0.06]">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="sticky top-0 z-10 bg-ink-900 text-[11px] uppercase tracking-wider text-zinc-500">
               <tr>
@@ -239,7 +240,7 @@ function StudentRoster({ roster }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollTable>
       )}
     </div>
   );
@@ -318,7 +319,7 @@ function SignInLog({ events }) {
       {rows.length === 0 ? (
         <p className="mt-3 text-sm text-zinc-400">{events.length ? "Nothing matches." : "No sign-ins in the last 30 days."}</p>
       ) : (
-        <div className="mt-2 max-h-[480px] overflow-auto rounded-xl border border-white/[0.06]">
+        <div className="fade-edges fade-bottom mt-2 max-h-[480px] overflow-auto rounded-xl border border-white/[0.06]">
           {groups.map((g) => (
             <div key={g.label}>
               <div className="sticky top-0 z-10 bg-ink-900 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
@@ -434,7 +435,7 @@ export default function OwnerDashboard() {
           <div className="space-y-5">
             <div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <h1 className="text-2xl font-bold text-white sm:text-3xl">{className} at a glance</h1>
+                <h1 className="text-4xl text-white sm:text-5xl">{className} at a glance</h1>
                 <div className="ml-auto flex items-center gap-2 text-[11px] text-zinc-500">
                   Overview updated {new Date(d.generatedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
                   <button onClick={load} className="btn-ghost !min-h-[34px] !px-3 !py-1.5 text-xs" aria-label="Refresh">
@@ -522,7 +523,7 @@ export default function OwnerDashboard() {
                       <XAxis dataKey="day" tickFormatter={shortDay} tick={AXIS} axisLine={false} tickLine={false} minTickGap={24} />
                       <YAxis allowDecimals={false} tick={AXIS} axisLine={false} tickLine={false} />
                       <Tooltip content={<Tip fmt={shortDay} />} cursor={{ stroke: "rgba(255,255,255,0.25)" }} />
-                      <Line type="stepAfter" dataKey="total" name="Students" stroke={ACCENT} strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: "#16161a", strokeWidth: 2 }} />
+                      <Line type="stepAfter" dataKey="total" name="Students" stroke={ACCENT} strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: "#06221c", strokeWidth: 2 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -561,8 +562,8 @@ export default function OwnerDashboard() {
                       <XAxis dataKey="day" tickFormatter={shortDay} tick={AXIS} axisLine={false} tickLine={false} minTickGap={24} />
                       <YAxis allowDecimals={false} tick={AXIS} axisLine={false} tickLine={false} />
                       <Tooltip content={<Tip fmt={shortDay} />} cursor={{ stroke: "rgba(255,255,255,0.25)" }} />
-                      <Area type="monotone" dataKey="n" name="Opened the app" stroke={ACCENT} strokeWidth={2} fill="url(#dauFill)" dot={false} activeDot={{ r: 5, stroke: "#16161a", strokeWidth: 2 }} />
-                      <Area type="monotone" dataKey="did" name="Did something" stroke="#60A5FA" strokeWidth={2} fill="transparent" dot={false} activeDot={{ r: 5, stroke: "#16161a", strokeWidth: 2 }} />
+                      <Area type="monotone" dataKey="n" name="Opened the app" stroke={ACCENT} strokeWidth={2} fill="url(#dauFill)" dot={false} activeDot={{ r: 5, stroke: "#06221c", strokeWidth: 2 }} />
+                      <Area type="monotone" dataKey="did" name="Did something" stroke="#60A5FA" strokeWidth={2} fill="transparent" dot={false} activeDot={{ r: 5, stroke: "#06221c", strokeWidth: 2 }} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
