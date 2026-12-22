@@ -172,7 +172,12 @@ export function createProcessor(canvas, { still = false, mode = "teaser", view =
     raf = 0;
     if (last && ms - last < 250) { slow += ms - last; frames++; }
     now += last ? Math.min(0.05, (ms - last) / 1000) : 0.016; last = ms;
-    if (frames === 45) { if (slow / frames > 26 && dpr > 1) { dpr = Math.max(1, dpr * 0.7); size(); } slow = frames = 0; }
+    if (frames === 45 || slow > 1500) {
+      const avg = slow / frames;
+      slow = frames = 0;
+      if (avg > 26 && dpr > 1) { dpr = Math.max(1, dpr * 0.7); size(); }
+      else if (avg > 55 && now > 2.6) { still = true; size(); return; } // no real graphics chip: keep one still picture
+    }
     drift.lerp(pointer, 0.05); draw(); wake();
   }
   function wake() { if (!dead && !still && !raf && visible && !document.hidden) raf = requestAnimationFrame(frame); }

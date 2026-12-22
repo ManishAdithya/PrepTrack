@@ -25,9 +25,9 @@ export function SearchButton({ onOpen, label = "Search notes, PYQs, pages…" })
       onClick={onOpen}
       className="group flex h-10 w-full max-w-md items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-sm text-zinc-500 transition hover:border-accent/30 hover:bg-white/[0.07]"
     >
-      <Search size={16} className="text-zinc-400 group-hover:text-accent" />
-      <span className="hidden flex-1 text-left sm:inline">{label}</span>
-      <kbd className="hidden rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-400 sm:inline">
+      <Search size={16} className="shrink-0 text-zinc-400 group-hover:text-accent" />
+      <span className="hidden min-w-0 flex-1 truncate text-left sm:block">{label}</span>
+      <kbd className="hidden shrink-0 rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-400 lg:inline">
         Ctrl K
       </kbd>
     </button>

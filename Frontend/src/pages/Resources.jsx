@@ -142,7 +142,7 @@ export default function Resources() {
     if (params.get("subject")) setUpSubject(params.get("subject"));
     if (materialTypes[params.get("type")]) setType(params.get("type"));
     if (params.get("src") === "pyq-lens") fromPyqLens.current = true;
-  }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loading, params.get("upload")]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleUpload = async (e) => {
     e.preventDefault();

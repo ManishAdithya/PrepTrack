@@ -165,8 +165,8 @@ export default function Profile() {
           <motion.div variants={pop}>
             <Avatar name={profile.name} size={72} className="ring-2 ring-accent ring-offset-4 ring-offset-ink-800" />
           </motion.div>
-          <div className="flex-1">
-            <h1 className="text-4xl text-white sm:text-6xl">{profile.name}</h1>
+          <div className="min-w-0 flex-1 md:max-w-[62%]">
+            <h1 className="break-words text-4xl text-white sm:text-6xl">{profile.name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-zinc-400">
               <span className="flex items-center gap-1"><Hash size={13} />{profile.rollNumber || "No roll number"}</span>
               <span className="chip">{profile.branch || "—"}</span>

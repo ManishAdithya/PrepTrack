@@ -122,6 +122,7 @@ export default function Dashboard() {
     return Object.entries(materialTypes).map(([type, t]) => ({ id: `type:${type}`, code: chipCode(t.label), label: t.label, ...size(live.filter((m) => m.type === type).length) }));
   }, [subjects, allMaterials, sem]);
   const bySubject = !!towers.length && !towers[0].id.startsWith("type:");
+  const [noBoard, setNoBoard] = useState(false); // this device can't draw 3D
   const cityView = useMemo(() => (window.innerWidth >= 1024 ? { radius: 12, shift: [-0.09, 0.12] } : { radius: 9.2, shift: [0, 0.05] }), []);
 
   // the student plus the people right around them on the leaderboard
@@ -131,7 +132,7 @@ export default function Dashboard() {
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
       {/* ===== The class as a live circuit board: one tower per subject this semester, taller with every upload ===== */}
-      <section className="relative -mx-4 -mt-5 md:-mx-8 md:-mt-8 lg:h-[min(720px,calc(100vh-110px))] lg:min-h-[600px]" aria-label="Your class today">
+      <section className={`relative -mx-4 -mt-5 md:-mx-8 md:-mt-8 ${noBoard ? "lg:min-h-[340px]" : "lg:h-[min(720px,calc(100vh-110px))] lg:min-h-[600px]"}`} aria-label="Your class today">
         <div className="relative z-10 px-4 pt-6 md:px-8 lg:pointer-events-none lg:absolute lg:left-0 lg:top-0 lg:pt-8">
           <div className="text-sm text-zinc-400">{greeting()}</div>
           <h1 className="mt-1 max-w-[9ch] break-words text-6xl text-white sm:text-7xl">Hi, {firstName}</h1>
@@ -148,21 +149,22 @@ export default function Dashboard() {
           </p>
         </div>
 
-        <div className="-mt-10 h-[400px] sm:h-[480px] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
+        <div className={`${noBoard ? "hidden" : ""} -mt-10 h-[400px] sm:h-[480px] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto`}>
           {!loading && (
             <CircuitCity
               nodes={towers}
               view={cityView}
               onSelect={(id) => navigate(bySubject ? `/resources?sem=${sem}&subject=${id}` : "/resources")}
+              onUnavailable={() => setNoBoard(true)}
               className="h-full"
             />
           )}
         </div>
 
-        <div className="relative z-10 px-4 md:px-8 lg:absolute lg:right-0 lg:top-8 lg:w-[372px]">
+        <div className={`relative z-10 px-4 md:px-8 lg:absolute lg:right-0 lg:top-8 lg:w-[372px] ${noBoard ? "mt-6 lg:mt-0" : ""}`}>
           {loading ? <Skeleton className="h-56" /> : <ExamCountdown exams={exams} current={current} choose={choose} />}
         </div>
-        {bySubject && (
+        {bySubject && !noBoard && (
           <p className="pointer-events-none absolute bottom-3 left-8 z-10 hidden max-w-[17rem] text-sm leading-relaxed text-zinc-400 lg:block">
             Each tower is an S{sem} subject. Every upload builds it higher. Pick one to open it.
           </p>

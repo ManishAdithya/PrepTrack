@@ -68,7 +68,7 @@ html, body, #root { height: 100%; }
   .fade-edges {
     mask-image:
       linear-gradient(to right, transparent, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent),
-      linear-gradient(to bottom, #000 calc(100% - var(--fade-b)), transparent);
+      linear-gradient(to bottom, #000 calc(100% - var(--fade-b, 0px)), transparent);
     mask-composite: intersect;
   }
   @supports (animation-timeline: scroll(self)) {

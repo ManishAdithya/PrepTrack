@@ -302,7 +302,13 @@ export function createBoard(canvas, { still = false, view = {}, centre = true, o
     if (last && ms - last < 250) { slow += ms - last; frames++; }
     last = ms; now += dt;
     // too slow for this device: draw fewer pixels
-    if (frames === 45) { if (slow / frames > 26 && dpr > 1) { dpr = Math.max(1, dpr * 0.7); size(); } slow = frames = 0; }
+    if (frames === 45 || slow > 1500) {
+      const avg = slow / frames;
+      slow = frames = 0;
+      if (avg > 26 && dpr > 1) { dpr = Math.max(1, dpr * 0.7); size(); }
+      // no real graphics chip: keep the finished picture and stop animating, so the page stays smooth
+      else if (avg > 55 && !chosen && now - born > 2.6) { still = true; drift.set(0, 0); size(); return; }
+    }
     drift.lerp(pointer, 0.05);
     if (chosen && focusT < 1) focusT = Math.min(1, focusT + dt / 0.75);
     if (built) pose(now - born);
