@@ -75,21 +75,21 @@ export default function Signup() {
   const s = password ? strength(password) : -1;
 
   return (
-    <AuthShell>
-      <h2 className="text-3xl font-extrabold text-white">Create your account</h2>
-      <p className="mt-1 text-sm text-zinc-400">
+    <AuthShell compact>
+      <h2 className="text-2xl font-extrabold text-white lg:text-3xl">Create your account</h2>
+      <p className="mt-0.5 text-[13px] text-zinc-400 lg:mt-1 lg:text-sm">
         Open to <span className="font-semibold text-white">{batchLabel(rules.branches[0], batchFromRoll(example))}</span>
         {rules.emailDomain ? <> with a @{rules.emailDomain} email</> : null}.
       </p>
 
-      <form onSubmit={onSubmit} className="mt-5 space-y-4">
+      <form onSubmit={onSubmit} className="mt-3 space-y-2.5 lg:mt-5 lg:space-y-4">
         <div>
-          <label className="label">Full name</label>
+          <label className="label max-lg:!mb-1">Full name</label>
           <IconInput icon={User} value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter your full name" required />
         </div>
 
         <div>
-          <label className="label">College email</label>
+          <label className="label max-lg:!mb-1">College email</label>
           <IconInput
             icon={Mail}
             type="email"
@@ -104,7 +104,7 @@ export default function Signup() {
         </div>
 
         <div>
-          <label className="label">Roll number</label>
+          <label className="label max-lg:!mb-1">Roll number</label>
           <IconInput
             icon={Hash}
             value={rollNumber}
@@ -124,7 +124,7 @@ export default function Signup() {
         </div>
 
         <div>
-          <label className="label">Password</label>
+          <label className="label max-lg:!mb-1">Password</label>
           <IconInput icon={Lock} type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Create a password" autoComplete="new-password" required />
           {s >= 0 && (
             <div className="mt-2 flex items-center gap-2">

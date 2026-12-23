@@ -41,12 +41,12 @@ export default function Login() {
 
   return (
     <AuthShell>
-      <h2 className="text-3xl font-extrabold text-white">Sign in</h2>
-      <p className="mt-1 text-sm text-zinc-400">Use your roll number. CRs sign in the same way.</p>
+      <h2 className="text-2xl font-extrabold text-white lg:text-3xl">Sign in</h2>
+      <p className="mt-0.5 text-sm text-zinc-400 lg:mt-1">Use your roll number. CRs sign in the same way.</p>
 
       {/* not shown right after signing up, when the roll number is already filled in */}
       {!location.state?.rollNumber && (
-        <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-accent/25 bg-accent/[0.07] px-3.5 py-3 text-sm text-zinc-200">
+        <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-accent/25 bg-accent/[0.07] px-3 py-2 text-[13px] lg:mt-5 lg:px-3.5 lg:py-3 lg:text-sm text-zinc-200">
           <UserPlus size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
           <p>
             <b className="text-white">First time here?</b> Please{" "}
@@ -63,7 +63,7 @@ export default function Login() {
         animate={shake ? { x: [0, -10, 10, -6, 6, 0] } : {}}
         transition={{ duration: 0.4 }}
         onSubmit={onSubmit}
-        className="mt-6 space-y-4"
+        className="mt-3 space-y-3 lg:mt-6 lg:space-y-4"
       >
         <div>
           <label className="label" htmlFor="login-roll">Roll number</label>
@@ -160,7 +160,8 @@ export default function Login() {
         </div>
       )}
 
-      <div className="mt-6 text-center text-sm text-zinc-400">
+      {/* on phones the "First time here?" note above already links to signup */}
+      <div className={`mt-4 text-center text-sm text-zinc-400 lg:mt-6 ${location.state?.rollNumber ? "" : "hidden lg:block"}`}>
         Don't have an account?{" "}
         <Link to="/signup" className="font-semibold text-accent hover:text-accent">
           Create one
