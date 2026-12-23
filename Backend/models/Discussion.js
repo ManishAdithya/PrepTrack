@@ -50,4 +50,6 @@ const discussionSchema = new mongoose.Schema({
   editedAt: { type: Date }, // set when its author fixes the question afterwards
 });
 
+discussionSchema.index({ branch: 1, batch: 1, createdAt: -1 }); // a class's forum, newest first
+
 export default mongoose.model("Discussion", discussionSchema);

@@ -10,6 +10,7 @@ import Subject from "../models/Subject.js";
 import Leaderboard from "../models/Leaderboard.js";
 import { POINTS } from "../config/community.js";
 import { pushToUser } from "../utils/push.js";
+import { runInBackground } from "../utils/background.js";
 
 // Only uploads need multer and the Blob SDK. They are loaded when one arrives, so that every other
 // request doesn't wait for them when a new server instance starts.
@@ -302,12 +303,14 @@ export const getAvailableMaterials = async (req, res) => {
 
 // The uploader hears when their upload goes live (and what it earned)
 const pushLive = (m, how) =>
-  pushToUser(m.uploaderId, {
-    title: "Your upload is live",
-    body: `${m.title}: ${how}. +${POINTS[m.type] || 10} XP`,
-    url: "/resources",
-    tag: `live-${m._id}`,
-  });
+  runInBackground("Upload notification", () =>
+    pushToUser(m.uploaderId, {
+      title: "Your upload is live",
+      body: `${m.title}: ${how}. +${POINTS[m.type] || 10} XP`,
+      url: "/resources",
+      tag: `live-${m._id}`,
+    })
+  );
 
 // ===============================
 // STUDENT: TOGGLE UPVOTE
@@ -335,7 +338,7 @@ export const toggleUpvote = async (req, res) => {
     }
 
     await material.save();
-    if (communityApproved) await pushLive(material, `${material.upvotes.length} classmates marked it Helpful`);
+    if (communityApproved) pushLive(material, `${material.upvotes.length} classmates marked it Helpful`);
     res.json({
       upvoted: !already,
       upvoteCount: material.upvotes.length,
@@ -422,7 +425,7 @@ export const updateMaterialStatus = async (req, res) => {
     }
 
     await material.save();
-    if (status === "approved" && !wasLive) await pushLive(material, "approved by your CR");
+    if (status === "approved" && !wasLive) pushLive(material, "approved by your CR");
     res.status(200).json(material);
   } catch (err) {
     console.error("Update Material Status Error:", err);

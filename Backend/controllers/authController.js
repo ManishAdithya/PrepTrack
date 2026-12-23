@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { addSecurityLog } from "./securityLogController.js";
 import { getRules, branchFromRoll, batchFromRoll, rollAllowed, crRolls, MAX_CRS_PER_BATCH } from "../config/community.js";
 import { BLOB_FLOW } from "./uploadController.js";
+import { PRIVATE_FIELDS } from "../middleware/authMiddleware.js";
 
 // =============================
 // PUBLIC COMMUNITY RULES (shown on the signup and upload screens)
@@ -191,19 +192,8 @@ export const login = async (req, res) => {
 // =============================
 // GET CURRENT USER PROFILE
 // =============================
-export const getProfile = async (req, res) => {
-  try {
-    const user = await User.findById(req.user.id).select(PRIVATE_FIELDS);
-    if (!user) return res.status(404).json({ message: "User not found" });
-    res.json(user);
-  } catch (err) {
-    console.error("Profile Error:", err);
-    res.status(500).json({ message: "Server Error" });
-  }
-};
-
-// Never sent to the browser
-const PRIVATE_FIELDS = "-password -failedLogins -lockedUntil";
+// The sign-in check has just read the account, without its private fields (see authWithAccount)
+export const getProfile = (req, res) => res.json(req.account);
 
 // =============================
 // UPDATE USER PROFILE

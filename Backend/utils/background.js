@@ -10,3 +10,13 @@ export function background(promise) {
   }
   return promise;
 }
+
+// Start something the answer doesn't depend on (sending notifications) without waiting for it.
+// A failure is logged: by then the answer may already have been sent.
+export function runInBackground(label, work) {
+  background(
+    Promise.resolve()
+      .then(work)
+      .catch((err) => console.error(`${label} failed:`, err?.message || err))
+  );
+}

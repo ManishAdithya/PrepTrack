@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import Exam, { EXAM_TYPES } from "../models/Exam.js";
 import Notification from "../models/Notification.js";
 import { pushAnnouncement } from "../utils/push.js";
+import { runInBackground } from "../utils/background.js";
 import { scopeOf } from "../config/community.js";
 
 const fmt = (d) =>
@@ -73,7 +74,7 @@ export const createExam = async (req, res) => {
       createdBy: req.user.name,
       ...scopeOf(req.user),
     });
-    await pushAnnouncement(note, req.user.id);
+    runInBackground("Announcement notification", () => pushAnnouncement(note, req.user.id));
 
     res.status(201).json(exam);
   } catch (err) {
@@ -104,7 +105,7 @@ export const updateExam = async (req, res) => {
         createdBy: req.user.name,
         ...scopeOf(req.user),
       });
-      await pushAnnouncement(note, req.user.id);
+      runInBackground("Announcement notification", () => pushAnnouncement(note, req.user.id));
     }
     res.json(before);
   } catch (err) {

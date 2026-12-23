@@ -3,6 +3,7 @@ import Discussion, { isEmoji } from "../models/Discussion.js";
 import Typing from "../models/Typing.js";
 import { scopeOf, openClasses, inClasses } from "../config/community.js";
 import { pushTo, pushToClass, pushToUser } from "../utils/push.js";
+import { runInBackground } from "../utils/background.js";
 
 // Which discussions a user can see: their own branch + batch. The owner is the main admin
 // over the class rather than a member of it, so they see the forum of every class the site is open to.
@@ -33,11 +34,22 @@ function postClass(user, wanted) {
   return pick || classes[0] || null;
 }
 
-// GET all discussions of the user's batch
+// What a card in the forum list shows. The question's details and the replies themselves are only
+// needed on the thread page, which loads its own thread.
+const LIST_FIELDS = "title author byOwner tags commentsCount createdAt comments.author comments.byOwner comments.removed";
+const LIST_FACES = 3; // small pictures of who replied
+
+const listItem = (doc) => {
+  const { comments, ...d } = shown(doc);
+  const names = [...new Set(comments.filter((c) => !c.removed).map((c) => c.author))].slice(0, LIST_FACES);
+  return { ...d, comments: names.map((author) => ({ author })) };
+};
+
+// GET all discussions of the user's batch, for the list
 export const getDiscussions = async (req, res) => {
   try {
-    const discussions = await Discussion.find(forumScope(req.user)).sort({ createdAt: -1 });
-    res.status(200).json(discussions.map(shown));
+    const discussions = await Discussion.find(forumScope(req.user)).select(LIST_FIELDS).sort({ createdAt: -1 }).lean();
+    res.status(200).json(discussions.map(listItem));
   } catch (err) {
     console.error("Get Discussions Error:", err);
     res.status(500).json({ message: "Error fetching discussions" });
@@ -109,7 +121,7 @@ export const createDiscussion = async (req, res) => {
       batch: where.batch,
     });
 
-    await notifyNewQuestion(discussion, req.user);
+    runInBackground("Forum notification", () => notifyNewQuestion(discussion, req.user));
     res.status(201).json(shown(discussion));
   } catch (err) {
     console.error("Create Discussion Error:", err);
@@ -149,12 +161,14 @@ export const addComment = async (req, res) => {
 
     // tell whoever asked, unless they replied to their own thread
     if (updated.authorId && String(updated.authorId) !== String(req.user.id)) {
-      await pushToUser(updated.authorId, {
-        title: `New reply: ${updated.title}`,
-        body: `${authorName(req.user)}: ${text}`,
-        url: updated.byOwner ? `/owner/forum/${updated._id}` : `/discussions/${updated._id}`,
-        tag: `thread-${updated._id}`,
-      });
+      runInBackground("Reply notification", () =>
+        pushToUser(updated.authorId, {
+          title: `New reply: ${updated.title}`,
+          body: `${authorName(req.user)}: ${text}`,
+          url: updated.byOwner ? `/owner/forum/${updated._id}` : `/discussions/${updated._id}`,
+          tag: `thread-${updated._id}`,
+        })
+      );
     }
 
     res.status(200).json(shown(updated));

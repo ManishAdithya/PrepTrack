@@ -506,9 +506,10 @@ export async function healthData(r, { readOnly = false } = {}) {
     const app = summarizeBuckets(curB);
     // The API status judges what students experience: owner-only endpoints (heavy dashboard
     // aggregations used by one person) are counted in the totals but left out of the status,
-    // and so are the external owner report's requests (/api/analytics/owner-report).
-    const isOwnerRoute = (b) => / \/api\/(owner|analytics\/owner-report)(\/|$)/.test(b.route);
-    const studentApp = summarizeBuckets(curB.filter((b) => !isOwnerRoute(b)));
+    // and so are the external owner report's requests (/api/analytics/owner-report) and the
+    // scheduled daily jobs (/api/cron), which take seconds and no student waits for.
+    const notStudentRoute = (b) => / \/api\/(owner|analytics\/owner-report|cron)(\/|$)/.test(b.route);
+    const studentApp = summarizeBuckets(curB.filter((b) => !notStudentRoute(b)));
     const appPrev = prevB ? summarizeBuckets(prevB) : null;
 
     // slowest endpoints (at least 5 requests), by p95
