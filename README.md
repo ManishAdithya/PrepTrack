@@ -6,11 +6,11 @@ A study platform for one college class: notes, slides, previous year question pa
 
 It is currently open to the EEE 2024 batch at Amrita (roll numbers `AM.EN.U4EEE24###`). Each class only ever sees its own material, forum and leaderboard.
 
-![PrepTrack demo: the dashboard, uploading, Ctrl K search, exclusive emojis, live typing in the forum, notifications, the leaderboard and the CR portal](docs/demo.webp)
+![PrepTrack demo: a flight over a circuit-board city, past signing in, the exam countdown, study materials, Ctrl K search, uploading, the forum, the leaderboard and phone notifications](docs/demo.webp)
 
-[Watch the demo with sound (MP4)](docs/demo.mp4)
+[Watch the demo in better quality (MP4, no sound)](docs/demo.mp4)
 
-*A quick tour: the student side, the forum and notifications, then the CR portal.*
+*A quick tour of the student side, from signing in to exam reminders.*
 
 ---
 
